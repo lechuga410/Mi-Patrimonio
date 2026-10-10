@@ -9,6 +9,8 @@ import { LongTermProjectionChart } from './components/LongTermProjectionChart'
 import { PatrimonialGoalsRoadmap } from './components/PatrimonialGoalsRoadmap'
 import { FlightFuelBudget } from './components/FlightFuelBudget'
 import { MonthlyFlowChart } from './components/MonthlyFlowChart'
+import { SavingsRateChart } from './components/SavingsRateChart'
+import { LifeCostChart } from './components/LifeCostChart'
 import { PortfolioBars } from './components/PortfolioBars'
 import nuCajitaImage from '../imagenes/cajita_nu.jfif'
 import type { ImportedTransaction } from './lib/financialImport'
@@ -694,7 +696,9 @@ function App() {
       return
     }
 
-    const flowAccountId = movementForm.investmentId || undefined
+    const flowAccountId = movementForm.direction === 'income'
+      ? movementForm.investmentId === 'none' ? undefined : movementForm.investmentId || currentInvestments.find((investment) => investment.type === 'Disponible')?.id || AVAILABLE_ACCOUNT_ID
+      : movementForm.investmentId || undefined
     const isWithdrawal = movementForm.direction === 'withdrawal'
     if (isWithdrawal) {
       const source = currentInvestments.find((investment) => investment.id === flowAccountId)
@@ -724,7 +728,7 @@ function App() {
         : undefined,
       date: movementForm.date,
       time,
-      investmentId: ['transfer', 'withdrawal', 'expense'].includes(movementForm.direction) ? flowAccountId : undefined,
+      investmentId: ['income', 'transfer', 'withdrawal', 'expense'].includes(movementForm.direction) ? flowAccountId : undefined,
     })
     const resolvedNew = resolveAvailableAccount(investments, isWithdrawal
       ? withWithdrawalReceipt(movement, movementForm.destinationInvestmentId || undefined)
@@ -1008,6 +1012,13 @@ function App() {
           </article>
           <PatrimonialGoalsRoadmap goals={patrimonialGoals} currentTotal={summary.totalPatrimonio} />
         </section>
+
+        <section className="panel savings-panel">
+          <div className="section-heading"><div><span className="section-kicker">DISCIPLINA FINANCIERA</span><h2>Tasa de ahorro</h2></div></div>
+          <SavingsRateChart movements={movements} now={now} onRegister={() => navigateTo('movements')} />
+        </section>
+
+        <LifeCostChart investments={currentInvestments} totalPatrimony={summary.totalPatrimonio} monthlyYield={summary.monthlyIncome} />
         </>}
 
         {activeSection === 'investments' && <section className="section-view investments-view">
@@ -1274,6 +1285,7 @@ function App() {
                               </div>}
                               {movementForm.direction === 'expense' && <label>Pagado desde (opcional)<select value={movementForm.investmentId} onChange={(event) => setMovementForm({ ...movementForm, investmentId: event.target.value })}><option value="">No descontar de cuentas</option>{!currentInvestments.some((investment) => investment.type === 'Disponible') && <option value={AVAILABLE_ACCOUNT_ID}>Dinero disponible (cuenta de ahorros) · nueva</option>}{currentInvestments.map((investment) => <option key={investment.id} value={investment.id}>{investment.name} · {formatCurrency(investment.value)}</option>)}</select></label>}
                               {movementForm.direction === 'transfer' && <label>Aporte a (opcional)<select value={movementForm.investmentId} onChange={(event) => setMovementForm({ ...movementForm, investmentId: event.target.value })}><option value="">No sumar a inversiones</option>{currentInvestments.map((investment) => <option key={investment.id} value={investment.id}>{investment.name} · {formatCurrency(investment.value)}</option>)}</select></label>}
+              {movementForm.direction === 'income' && <label>Llega a<select value={movementForm.investmentId} onChange={(event) => setMovementForm({ ...movementForm, investmentId: event.target.value })}><option value="">Dinero disponible (por defecto)</option><option value="none">No sumar a cuentas</option>{currentInvestments.filter((investment) => investment.type !== 'Disponible').map((investment) => <option key={investment.id} value={investment.id}>{investment.name} · {formatCurrency(investment.value)}</option>)}</select></label>}
               {movementForm.direction === 'income' && <label>Actividad que genera el ingreso<input required value={movementForm.incomeActivity} onChange={(event) => setMovementForm({ ...movementForm, incomeActivity: event.target.value })} list="income-activities" placeholder="Ej. Empleo" /><datalist id="income-activities">{incomeActivities.map((activity) => <option key={activity} value={activity} />)}</datalist></label>}
               <div className="form-row">
                 <label>Categoría<input value={movementForm.category} onChange={(event) => setMovementForm({ ...movementForm, category: event.target.value })} placeholder="Ej. Vivienda" /></label>
