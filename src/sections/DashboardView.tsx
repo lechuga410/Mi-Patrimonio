@@ -65,48 +65,111 @@ export function DashboardView({
   now,
   incomeSuggestion,
 }: DashboardViewProps) {
+  const totalPatrimonyBase = summary.totalPatrimonio
+  const availableShare = totalPatrimonyBase > 0 ? Math.round((summary.available / totalPatrimonyBase) * 100) : 0
+  const investedShare = totalPatrimonyBase > 0 ? Math.round((summary.invested / totalPatrimonyBase) * 100) : 0
+  const topAccounts = [...currentInvestments]
+    .sort((left, right) => right.value - left.value)
+    .slice(0, 3)
+    .map((account) => ({
+      id: account.id,
+      name: account.name,
+      value: account.value,
+      accent: account.accent,
+      share: totalPatrimonyBase > 0 ? Math.max((account.value / totalPatrimonyBase) * 100, 2) : 0,
+    }))
+
   return (
     <>
       <section className="hero-card" aria-label="Resumen patrimonial">
         <div className="hero-copy">
           <span className="hero-label">PATRIMONIO TOTAL</span>
           <strong className="hero-value">{formatCurrency(summary.totalPatrimonio)}</strong>
-          <span className="hero-note">{hasData ? 'Calculado con las cuentas que has registrado' : 'Agrega tus cuentas para ver tu resumen patrimonial'}</span>
+          <span className="hero-note">{hasData ? 'Calculado con las cuentas y movimientos registrados' : 'Agrega tus cuentas para ver tu resumen patrimonial'}</span>
+          <div className="hero-chips">
+            <span className="hero-chip"><i className="chip-dot chip-income" />Hoy <b>{formatCurrency(summary.monthlyIncome / 30)}</b></span>
+            <span className="hero-chip"><i className="chip-dot chip-yield" />EA ponderada <b>{summary.annualPerformance}%</b></span>
+            <span className="hero-chip"><i className="chip-dot chip-count" />{investments.length} {investments.length === 1 ? 'cuenta' : 'cuentas'}</span>
+          </div>
+        </div>
+        <div className="hero-accounts" aria-label="Tus principales cuentas">
+          <span className="hero-label">TUS CUENTAS</span>
+          {topAccounts.length ? topAccounts.map((account) => (
+            <div className="hero-account" key={account.id}>
+              <div className="hero-account-row">
+                <span className="hero-account-name">{account.name}</span>
+                <span className="hero-account-value">{formatCurrency(account.value)}</span>
+              </div>
+              <div className="hero-account-bar"><span style={{ width: `${account.share}%`, background: account.accent || '#7fb2ff' }} /></div>
+            </div>
+          )) : <p className="hero-accounts-empty">Aún no hay cuentas registradas.</p>}
+          {currentInvestments.length > 3 && <span className="hero-accounts-more">y {currentInvestments.length - 3} cuenta{currentInvestments.length - 3 === 1 ? '' : 's'} más</span>}
         </div>
         <div className="hero-side">
+          <div className="hero-live"><span className="live-dot" aria-hidden="true" />Actualizado {new Intl.DateTimeFormat('es-CO', { hour: '2-digit', minute: '2-digit', second: '2-digit' }).format(now)}</div>
           <span className="hero-label">RENDIMIENTO MENSUAL ESTIMADO</span>
           <strong>{formatCurrency(summary.monthlyIncome)}</strong>
-          <span>Según las tasas que registraste</span>
+          <span className="hero-side-note">≈ {formatCurrency(summary.monthlyIncome / 30)} al día · interés compuesto (EA)</span>
+          <div className="hero-split" role="img" aria-label={`Disponible ${availableShare} por ciento, invertido ${investedShare} por ciento`}>
+            <span className="split-available" style={{ width: `${availableShare}%` }} />
+            <span className="split-invested" style={{ width: `${investedShare}%` }} />
+          </div>
+          <div className="hero-split-legend">
+            <span><i className="chip-dot chip-available" />Disponible <b>{availableShare}%</b></span>
+            <span><i className="chip-dot chip-invested" />Invertido <b>{investedShare}%</b></span>
+          </div>
         </div>
         <span className="hero-orbit orbit-one" />
         <span className="hero-orbit orbit-two" />
       </section>
 
       <section className="metrics-grid" aria-label="Métricas financieras">
-        <article className="metric-card">
-          <span className="metric-label">Dinero disponible</span>
+        <article className="metric-card" data-accent="violet">
+          <div className="metric-head">
+            <span className="metric-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M3 7.5A2.5 2.5 0 0 1 5.5 5H18a1 1 0 0 1 0 2H5.5a.5.5 0 0 0 0 1H19a2 2 0 0 1 2 2v6.5A2.5 2.5 0 0 1 18.5 19h-13A2.5 2.5 0 0 1 3 16.5v-9Z" /><path d="M16 13h2" /></svg></span>
+            <span className="metric-label">Dinero disponible</span>
+          </div>
           <strong className="metric-value">{formatCurrency(summary.available)}</strong>
-          <span className="metric-foot">Cuentas marcadas como disponibles</span>
+          <span className="metric-foot">{totalPatrimonyBase > 0 ? `${availableShare}% de tu patrimonio` : 'Cuentas marcadas como disponibles'}</span>
+          {availableShare > 0 && <div className="metric-bar"><span style={{ width: `${availableShare}%` }} /></div>}
         </article>
-        <article className="metric-card">
-          <span className="metric-label">Invertido y ahorrado</span>
+        <article className="metric-card" data-accent="blue">
+          <div className="metric-head">
+            <span className="metric-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M4 15.5 9 10l3.5 3.5L20 6" /><path d="M15 6h5v5" /></svg></span>
+            <span className="metric-label">Invertido y ahorrado</span>
+          </div>
           <strong className="metric-value">{formatCurrency(summary.invested)}</strong>
-          <span className="metric-foot">{investments.length} {investments.length === 1 ? 'registro' : 'registros'}</span>
+          <span className="metric-foot">{totalPatrimonyBase > 0 ? `${investedShare}% de tu patrimonio` : `${investments.length} ${investments.length === 1 ? 'registro' : 'registros'}`}</span>
+          {investedShare > 0 && <div className="metric-bar"><span style={{ width: `${investedShare}%` }} /></div>}
         </article>
-        <article className="metric-card account-count-card">
-          <span className="metric-label">Cuentas creadas</span>
+        <article className="metric-card account-count-card" data-accent="teal">
+          <div className="metric-head">
+            <span className="metric-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3 3 7.5 12 12l9-4.5L12 3Z" /><path d="M3 12l9 4.5L21 12" /><path d="M3 16.5 12 21l9-4.5" /></svg></span>
+            <span className="metric-label">Cuentas creadas</span>
+          </div>
           <strong className="metric-value">{investments.length}</strong>
           <span className="metric-foot">En seguimiento</span>
+          {investments.length > 0 && <div className="metric-bar metric-bar-count"><span style={{ width: `${Math.min(investments.length * 20, 100)}%` }} /></div>}
         </article>
-        <article className="metric-card">
-          <span className="metric-label">Flujo neto registrado</span>
-          <strong className={`metric-value ${movementSummary.net < 0 ? 'text-negative' : ''}`}>{formatCurrency(movementSummary.net)}</strong>
-          <span className="metric-foot">{movements.length} movimientos registrados</span>
+        <article className="metric-card" data-accent={movementSummary.net < 0 ? 'red' : 'green'}>
+          <div className="metric-head">
+            <span className="metric-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M7 7h13l-3-3M17 17H4l3 3" /><path d="M20 7v4M4 17v-4" /></svg></span>
+            <span className="metric-label">Flujo neto registrado</span>
+          </div>
+          <strong className={`metric-value ${movementSummary.net < 0 ? 'text-negative' : 'text-positive'}`}>
+            <span className="metric-trend" aria-hidden="true">{movementSummary.net < 0 ? '▼' : '▲'}</span>{formatCurrency(movementSummary.net)}
+          </strong>
+          <span className="metric-foot">{movements.length} {movements.length === 1 ? 'movimiento registrado' : 'movimientos registrados'}</span>
+          {movements.length > 0 && <div className="metric-bar metric-bar-sign"><span style={{ width: '100%' }} /></div>}
         </article>
-        <article className="metric-card">
-          <span className="metric-label">Rendimiento anual ponderado</span>
+        <article className="metric-card" data-accent="amber">
+          <div className="metric-head">
+            <span className="metric-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M19 5 5 19" /><circle cx="7.5" cy="7.5" r="2.5" /><circle cx="16.5" cy="16.5" r="2.5" /></svg></span>
+            <span className="metric-label">Rendimiento anual ponderado</span>
+          </div>
           <strong className="metric-value">{summary.annualPerformance}<small>%</small></strong>
           <span className="metric-foot">Estimación del portafolio</span>
+          {summary.annualPerformance > 0 && <div className="metric-bar"><span style={{ width: `${Math.min((summary.annualPerformance / 20) * 100, 100)}%` }} /></div>}
         </article>
       </section>
 
