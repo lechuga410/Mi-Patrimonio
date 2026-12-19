@@ -46,7 +46,7 @@ import {
   STORAGE_KEY,
 } from './lib/finance'
 import type { Investment, Movement } from './types'
-import './App.css'
+import './styles/index.css'
 
 const colors = ['#2459a6', '#557fc1', '#6b78b9', '#3182ce', '#8296b2', '#3d668f']
 

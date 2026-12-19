@@ -1,0 +1,10 @@
+/* Estilos de la app: 8 partes en orden original (split byte-idéntico de App.css).
+   Mantener el orden de los @import — la cascada depende de él. */
+@import './part01.css';
+@import './part02.css';
+@import './part03.css';
+@import './part04.css';
+@import './part05.css';
+@import './part06.css';
+@import './part07.css';
+@import './part08.css';

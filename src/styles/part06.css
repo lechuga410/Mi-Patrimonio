@@ -1,0 +1,792 @@
+
+.investment-chart-dot.current {
+  fill: #4d8bd2;
+  stroke: #fff;
+  stroke-width: 3;
+}
+
+.investment-chart-labels {
+  display: flex;
+  justify-content: space-between;
+  gap: 4px;
+  color: #8996a7;
+  font-size: 8px;
+  text-transform: capitalize;
+}
+
+@media (max-width: 900px) {
+  .yield-periods {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .verified-balance-form {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .verified-balance-form .button {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 600px) {
+  .performance-panel {
+    gap: 15px;
+    padding: 18px;
+  }
+
+  .performance-comparison {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .performance-chart-heading {
+    align-items: start;
+    flex-direction: column;
+  }
+
+  .verified-balance-form {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .verified-balance-form .button {
+    grid-column: auto;
+  }
+}
+
+.investment-detail-view {
+  gap: 20px;
+}
+
+.investment-detail-hero {
+  min-height: 348px;
+  border-color: #183e66;
+  box-shadow: 0 24px 60px #19395826;
+}
+
+.nu-detail-hero::after {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse at 78% 18%, #8ed7db2b, transparent 31%),
+    linear-gradient(115deg, transparent 45%, #ffffff08 70%, transparent 90%);
+  content: '';
+}
+
+.detail-yield {
+  min-width: 142px;
+  border-color: #ffffff50;
+  background: #112944a6;
+}
+
+.performance-panel {
+  gap: 23px;
+  padding: clamp(20px, 3vw, 32px);
+  border-color: #e0e8f0;
+  border-radius: 20px;
+  background:
+    radial-gradient(ellipse at 100% 0%, #eef6f8 0, transparent 34%),
+    linear-gradient(145deg, #fff 10%, #f8fafc 100%);
+  box-shadow: 0 16px 42px #1f38550c;
+}
+
+.account-performance-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+.account-performance-heading > div,
+.yield-outlook-heading > div {
+  display: grid;
+  gap: 6px;
+}
+
+.account-performance-heading h2 {
+  color: #1b344e;
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: clamp(22px, 3vw, 29px);
+  font-weight: 500;
+  letter-spacing: -0.035em;
+}
+
+.performance-estimate-badge {
+  border-color: #d7e8e5;
+  color: #39756d;
+  background: #eff8f5;
+  letter-spacing: 0.09em;
+}
+
+.verified-balance-disclosure {
+  overflow: hidden;
+  border: 1px solid #e2e9ef;
+  border-radius: 13px;
+  background: #ffffffbd;
+}
+
+.verified-balance-disclosure > summary {
+  display: flex;
+  min-height: 68px;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  cursor: pointer;
+  list-style: none;
+}
+
+.verified-balance-disclosure > summary::-webkit-details-marker {
+  display: none;
+}
+
+.verified-disclosure-icon {
+  display: grid;
+  width: 35px;
+  height: 35px;
+  flex: 0 0 auto;
+  place-items: center;
+  border: 1px solid #e0e9ef;
+  border-radius: 50%;
+  color: #4d7d89;
+  background: #f2f8f8;
+  font-size: 19px;
+}
+
+.verified-balance-disclosure > summary > span:nth-child(2) {
+  display: grid;
+  flex: 1;
+  gap: 4px;
+}
+
+.verified-balance-disclosure > summary strong {
+  color: #2c4358;
+  font-size: 11px;
+}
+
+.verified-balance-disclosure > summary small {
+  color: #8593a1;
+  font-size: 9px;
+}
+
+.verified-disclosure-value {
+  color: #516a80;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.verified-balance-disclosure > summary::after {
+  width: 8px;
+  height: 8px;
+  margin: 0 3px 4px 6px;
+  transform: rotate(45deg);
+  border-right: 1.5px solid #8293a3;
+  border-bottom: 1.5px solid #8293a3;
+  content: '';
+  transition: transform 160ms ease;
+}
+
+.verified-balance-disclosure[open] > summary::after {
+  transform: rotate(225deg);
+}
+
+.verified-balance-card {
+  margin: 0 12px 12px;
+  border-color: #e7edf2;
+  background: #f8fafb;
+}
+
+.verified-balance-heading {
+  justify-content: flex-start;
+}
+
+.account-balance-breakdown {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: center;
+  padding: 6px 0;
+}
+
+.account-balance-breakdown > div {
+  display: grid;
+  min-width: 0;
+  gap: 8px;
+  padding: 4px 22px;
+  border-right: 1px solid #e1e7ed;
+}
+
+.account-balance-breakdown > div:first-child {
+  padding-left: 2px;
+}
+
+.account-balance-breakdown > div:last-child {
+  border-right: 0;
+}
+
+.account-balance-breakdown span {
+  color: #8290a0;
+  font-size: 8px;
+  font-weight: 750;
+  letter-spacing: 0.11em;
+}
+
+.account-balance-breakdown strong {
+  overflow: hidden;
+  color: #253f56;
+  font-size: clamp(14px, 1.7vw, 20px);
+  font-variant-numeric: tabular-nums;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.account-balance-breakdown > div:nth-child(2) strong {
+  color: #3d8272;
+}
+
+.account-balance-breakdown small {
+  margin-top: -5px;
+  color: #8794a0;
+  font-size: 8px;
+}
+
+.capital-evolution {
+  position: relative;
+  overflow: hidden;
+  padding: 22px 24px 17px;
+  border: 1px solid #173f5e;
+  border-radius: 16px;
+  background:
+    radial-gradient(ellipse at 96% 0%, #39877a4a, transparent 35%),
+    linear-gradient(125deg, #102a45, #173c57 62%, #174b58);
+  box-shadow: 0 15px 34px #12314b1f;
+}
+
+.capital-evolution::after {
+  position: absolute;
+  top: -86px;
+  right: 110px;
+  width: 190px;
+  height: 190px;
+  border: 1px solid #c6f1e517;
+  border-radius: 50%;
+  box-shadow: 0 0 0 25px #c6f1e508, 0 0 0 52px #c6f1e506;
+  content: '';
+  pointer-events: none;
+}
+
+.capital-evolution > * {
+  position: relative;
+  z-index: 1;
+}
+
+.performance-chart-heading {
+  align-items: center;
+  margin: 0;
+}
+
+.performance-chart-heading > div {
+  gap: 6px;
+}
+
+.chart-overline {
+  color: #86bdb7;
+  font-size: 8px;
+  font-weight: 750;
+  letter-spacing: 0.15em;
+}
+
+.performance-chart-heading h3 {
+  color: #f5f8f8;
+  font-size: 20px;
+}
+
+.performance-chart-heading > div > span:last-child {
+  color: #a7bac4;
+  font-size: 9px;
+}
+
+.chart-current-balance {
+  display: grid;
+  gap: 5px;
+  text-align: right;
+}
+
+.chart-current-balance small {
+  color: #9db6bf;
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+}
+
+.chart-current-balance strong {
+  color: #e7f5ef;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+.capital-evolution .investment-growth-chart {
+  padding-top: 23px;
+}
+
+.capital-evolution .investment-chart-values {
+  color: #b5c9cd;
+}
+
+.capital-evolution .investment-chart-values strong {
+  color: #d7eeea;
+}
+
+.capital-evolution .investment-chart-gridline {
+  stroke: #d8e9e51f;
+}
+
+.capital-evolution .investment-chart-line {
+  stroke: #82d9c2;
+  stroke-width: 3.5;
+}
+
+.capital-evolution .investment-chart-dot {
+  fill: #173e56;
+  stroke: #8ee1c7;
+}
+
+.capital-evolution .investment-chart-dot.current {
+  fill: #96e4c8;
+  stroke: #f5fffb;
+}
+
+.capital-evolution .investment-chart-labels {
+  color: #afc5c8;
+}
+
+.yield-outlook {
+  display: grid;
+  gap: 13px;
+}
+
+.yield-outlook-heading {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.yield-outlook-heading h3 {
+  color: #30485e;
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 19px;
+  font-weight: 500;
+}
+
+.yield-outlook-heading > span {
+  padding-bottom: 2px;
+  color: #8794a1;
+  font-size: 9px;
+}
+
+.yield-periods {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.yield-periods article {
+  position: relative;
+  min-height: 71px;
+  gap: 10px;
+  padding: 13px 10px 15px;
+  overflow: hidden;
+  border-color: #e3e9ee;
+  border-radius: 10px;
+  background: #ffffffc9;
+}
+
+.yield-periods article span {
+  color: #82909d;
+  text-transform: capitalize;
+}
+
+.yield-periods article strong {
+  color: #347764;
+  font-size: 11px;
+}
+
+.yield-periods article i {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 2px;
+  background: linear-gradient(90deg, #63b99e, #b2ddc7);
+}
+
+.yield-periods article:nth-child(1) i { right: 78%; }
+.yield-periods article:nth-child(2) i { right: 64%; }
+.yield-periods article:nth-child(3) i { right: 49%; }
+.yield-periods article:nth-child(4) i { right: 32%; }
+.yield-periods article:nth-child(5) i { right: 17%; }
+
+.investment-detail-view .detail-activity {
+  border-color: #e1e8ee;
+  border-radius: 16px;
+}
+
+.investment-detail-view .detail-activity .section-heading {
+  margin-bottom: 7px;
+}
+
+.investment-detail-view .detail-movement-row {
+  padding: 15px 2px;
+}
+
+.chart-horizon-control {
+  display: grid;
+  gap: 12px;
+  padding: 16px 18px;
+  border: 1px solid #e1e8ed;
+  border-radius: 13px;
+  background: #ffffffbd;
+}
+
+.chart-horizon-heading {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.chart-horizon-heading > div {
+  display: grid;
+  gap: 5px;
+}
+
+.chart-horizon-heading > div > strong {
+  color: #334b61;
+  font-size: 11px;
+}
+
+.chart-horizon-heading > strong {
+  color: #334b61;
+  font-size: 10px;
+}
+
+.chart-horizon-heading > span {
+  color: #8794a1;
+  font-size: 9px;
+}
+
+.chart-horizon-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.chart-horizon-option {
+  min-height: 31px;
+  padding: 0 12px;
+  border: 1px solid #dfe7ec;
+  border-radius: 7px;
+  color: #64788a;
+  background: #fff;
+  cursor: pointer;
+  font: inherit;
+  font-size: 9px;
+  font-weight: 650;
+  transition: color 140ms ease, border-color 140ms ease, background 140ms ease;
+}
+
+.chart-horizon-option:hover {
+  border-color: #9bb8b3;
+  color: #376e64;
+}
+
+.chart-horizon-option.selected {
+  border-color: #376f66;
+  color: #fff;
+  background: #376f66;
+  box-shadow: 0 4px 10px #376f6624;
+}
+
+.custom-chart-range {
+  display: flex;
+  align-items: end;
+  gap: 10px;
+  padding-top: 2px;
+}
+
+.custom-chart-range label {
+  display: grid;
+  gap: 5px;
+  color: #708194;
+  font-size: 9px;
+  font-weight: 650;
+}
+
+.custom-chart-range input {
+  height: 32px;
+  padding: 0 9px;
+  border: 1px solid #dbe4ea;
+  border-radius: 7px;
+  outline: none;
+  color: #344b60;
+  background: #fff;
+  font: inherit;
+  font-size: 10px;
+}
+
+.custom-chart-range input:focus {
+  border-color: #76a69c;
+  box-shadow: 0 0 0 3px #e7f1ee;
+}
+
+.custom-chart-range > span {
+  padding-bottom: 9px;
+  color: #92a0aa;
+}
+
+.custom-chart-range > small {
+  padding-bottom: 8px;
+  color: #9c5550;
+  font-size: 9px;
+}
+
+.capital-yield-panel {
+  display: grid;
+  gap: 15px;
+  padding: 21px 22px 18px;
+  border: 1px solid #e1e8ee;
+  border-radius: 16px;
+  background: linear-gradient(145deg, #fff, #f7fafb);
+  box-shadow: 0 12px 30px #1b3b570b;
+}
+
+.capital-yield-heading {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 18px;
+}
+
+.capital-yield-heading > div {
+  display: grid;
+  gap: 5px;
+}
+
+.capital-yield-heading h3 {
+  color: #2f475b;
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 19px;
+  font-weight: 500;
+}
+
+.capital-yield-heading > span {
+  max-width: 390px;
+  color: #8794a0;
+  font-size: 9px;
+  line-height: 1.5;
+  text-align: right;
+}
+
+.capital-yield-chart {
+  display: grid;
+  gap: 5px;
+}
+
+.capital-yield-legend {
+  display: flex;
+  align-items: center;
+  gap: 21px;
+  padding-bottom: 4px;
+}
+
+.capital-yield-legend > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: #53687a;
+  font-size: 9px;
+  font-weight: 650;
+}
+
+.capital-yield-legend strong {
+  margin-left: 3px;
+  color: #40596e;
+  font-size: 9px;
+  font-variant-numeric: tabular-nums;
+}
+
+.capital-yield-key {
+  width: 17px;
+  height: 3px;
+  border-radius: 3px;
+  background: #337fa2;
+}
+
+.capital-yield-key.earned {
+  background: #d49a4d;
+}
+
+.capital-yield-scales {
+  display: flex;
+  justify-content: space-between;
+  color: #718596;
+  font-size: 8px;
+  font-variant-numeric: tabular-nums;
+}
+
+.capital-yield-scales > span:last-child {
+  color: #a47a42;
+}
+
+.capital-yield-chart svg {
+  display: block;
+  width: 100%;
+  height: 190px;
+  overflow: visible;
+}
+
+.capital-yield-gridline {
+  stroke: #e4eaed;
+  stroke-dasharray: 3 5;
+  stroke-width: 1;
+}
+
+.capital-yield-line {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 3;
+  vector-effect: non-scaling-stroke;
+}
+
+.capital-yield-line.principal {
+  stroke: #337fa2;
+}
+
+.capital-yield-line.earned {
+  stroke: #d49a4d;
+}
+
+.capital-yield-dot {
+  fill: #fff;
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+}
+
+.capital-yield-dot.principal {
+  stroke: #337fa2;
+}
+
+.capital-yield-dot.earned {
+  stroke: #d49a4d;
+}
+
+.capital-yield-labels {
+  display: flex;
+  justify-content: space-between;
+  gap: 4px;
+  color: #8694a0;
+  font-size: 8px;
+}
+
+.capital-yield-empty {
+  margin: 4px 0;
+  color: #8b98a4;
+  font-size: 10px;
+}
+
+.daily-interest-panel,
+.long-term-panel {
+  display: grid;
+  gap: 14px;
+  padding: 22px;
+  border: 1px solid #e1e8ee;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 12px 30px #1b3b570b;
+}
+
+.daily-interest-heading,
+.long-term-heading {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 18px;
+}
+
+.daily-interest-heading > div,
+.long-term-heading > div {
+  display: grid;
+  gap: 5px;
+}
+
+.daily-interest-heading h3,
+.long-term-heading h3 {
+  color: #2d455a;
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 20px;
+  font-weight: 500;
+}
+
+.daily-interest-heading > span,
+.long-term-heading > span {
+  color: #82919e;
+  font-size: 9px;
+  text-align: right;
+}
+
+.daily-interest-note,
+.long-term-note {
+  max-width: 920px;
+  margin: -4px 0 0;
+  color: #7c8b99;
+  font-size: 9px;
+  line-height: 1.65;
+}
+
+.daily-interest-panel .chart-horizon-control {
+  padding: 12px 14px;
+  background: #f9fbfc;
+}
+
+.daily-interest-chart {
+  position: relative;
+  padding: 7px 0 0 72px;
+}
+
+.daily-interest-chart-axis {
+  position: absolute;
+  top: 5px;
+  bottom: 25px;
+  left: 0;
+  display: flex;
+  width: 65px;
+  flex-direction: column;
+  justify-content: space-between;
+  color: #81909c;
+  font-size: 8px;
+  font-variant-numeric: tabular-nums;
+}
+
+.daily-interest-chart svg {
+  display: block;
+  width: 100%;
+  height: 190px;
+  overflow: visible;
+}
+
+.daily-interest-gridline {
+  stroke: #e5ecee;
+  stroke-dasharray: 3 5;
+  stroke-width: 1;
+}
+
+.daily-interest-bar {
+  fill: url(#daily-interest-bar-fill);
+  stroke: #4cae98;
+  stroke-width: 0.7;
+  vector-effect: non-scaling-stroke;
+}
+
+.daily-interest-bar:focus {
+  outline: none;
+  stroke: #183e5b;
+  stroke-width: 2;
+}
