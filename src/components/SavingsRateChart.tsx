@@ -25,7 +25,7 @@ const PAD_MONTHS = 12
 // mantienen su tamaño real a cualquier ancho y el gráfico llena el panel completo.
 const DEFAULT_PLOT = { width: 760, height: 250 }
 const PAD = { top: 30, right: 28, bottom: 30, left: 66 }
-const GREEN = '#54aa85'
+const SAVED = '#7c5cf0'
 const GOLD = '#d9a441'
 const SLATE = '#7d8fa6'
 
@@ -199,10 +199,10 @@ export function SavingsRateChart({ movements, now, onRegister }: SavingsRateChar
       value: `${accRate.toFixed(0)}%`,
       rows: [
         { label: 'Ingresos acumulados', value: currency(point.cumIncome), color: SLATE },
-        { label: 'Ahorro acumulado', value: currency(point.cumSavings), color: GREEN },
+        { label: 'Ahorro acumulado', value: currency(point.cumSavings), color: SAVED },
         { label: 'Ingresos del mes', value: currency(point.income), color: SLATE },
         { label: 'Gastos del mes', value: currency(point.expense), color: '#d4674f' },
-        ...(monthRate !== undefined ? [{ label: 'Ahorro del mes', value: `${monthRate.toFixed(0)}%`, color: GREEN }] : []),
+        ...(monthRate !== undefined ? [{ label: 'Ahorro del mes', value: `${monthRate.toFixed(0)}%`, color: SAVED }] : []),
       ],
       badges: point.key === peak.key ? ['Pico histórico'] : [],
     }
@@ -228,7 +228,7 @@ export function SavingsRateChart({ movements, now, onRegister }: SavingsRateChar
           <strong>{currency(last.cumIncome)}</strong>
           <small>acumulado hasta hoy</small>
         </div>
-        <div className="savings-stat" data-accent="green">
+        <div className="savings-stat" data-accent="violet">
           <span>Ahorrado</span>
           <strong className={last.cumSavings < 0 ? 'negative' : ''}>{currency(last.cumSavings)}</strong>
           <small>{last.cumIncome > 0 ? `${rate.toFixed(0)}% de lo que ganas` : 'sin ingresos registrados'}</small>
@@ -245,13 +245,13 @@ export function SavingsRateChart({ movements, now, onRegister }: SavingsRateChar
         <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Ingresos acumulados frente a ahorro acumulado" preserveAspectRatio="none">
           <defs>
             <linearGradient id="savings-fill" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor={GREEN} stopOpacity="0.34" />
-              <stop offset="62%" stopColor={GREEN} stopOpacity="0.1" />
-              <stop offset="100%" stopColor={GREEN} stopOpacity="0" />
+              <stop offset="0%" stopColor={SAVED} stopOpacity="0.34" />
+              <stop offset="62%" stopColor={SAVED} stopOpacity="0.1" />
+              <stop offset="100%" stopColor={SAVED} stopOpacity="0" />
             </linearGradient>
             <linearGradient id="savings-stroke" x1="0" y1="0" x2="1" y2="0">
-              <stop offset="0%" stopColor="#3f9d78" />
-              <stop offset="100%" stopColor="#82d9ab" />
+              <stop offset="0%" stopColor="#5b5bd6" />
+              <stop offset="100%" stopColor="#9b8cf5" />
             </linearGradient>
             <linearGradient id="income-stroke" x1="0" y1="0" x2="1" y2="0">
               <stop offset="0%" stopColor="#9aaec6" />
@@ -328,7 +328,7 @@ export function SavingsRateChart({ movements, now, onRegister }: SavingsRateChar
 
       <div className="chart-legend savings-legend">
         <span><i style={{ background: 'linear-gradient(90deg, #9aaec6, #5f83b0)' }} /> Lo que ganas (acumulado)</span>
-        <span><i style={{ background: 'linear-gradient(90deg, #3f9d78, #82d9ab)' }} /> Lo que ahorras (acumulado)</span>
+        <span><i style={{ background: 'linear-gradient(90deg, #5b5bd6, #9b8cf5)' }} /> Lo que ahorras (acumulado)</span>
         <span><i className="legend-dot" style={{ background: GOLD }} /> Pico histórico</span>
       </div>
     </div>

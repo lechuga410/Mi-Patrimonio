@@ -1334,7 +1334,7 @@
 .savings-rate {
   position: relative;
   overflow: hidden;
-  background: linear-gradient(135deg, #10382c, #1d5a46 62%, #24705a);
+  background: linear-gradient(135deg, #241f4d, #3b3382 62%, #4f45a8);
   box-shadow: 0 12px 26px #143a2c29;
 }
 
@@ -1352,7 +1352,7 @@
   display: block;
   height: 100%;
   border-radius: inherit;
-  background: linear-gradient(90deg, #8fe0bd, #e2f6cc);
+  background: linear-gradient(90deg, #9b8cf5, #dcd6ff);
   transition: width 300ms ease;
 }
 
@@ -1372,7 +1372,7 @@
 }
 
 .savings-stat[data-accent="blue"] { --accent: #5f9bf0; }
-.savings-stat[data-accent="green"] { --accent: #54aa85; }
+.savings-stat[data-accent="violet"] { --accent: #7c5cf0; }
 .savings-stat[data-accent="gold"] { --accent: #d9a441; background: #fdf7e8; }
 
 .savings-stat strong { font-variant-numeric: tabular-nums; }
@@ -1403,9 +1403,9 @@
 
 .savings-dot { fill: #fff; }
 .savings-dot.income { stroke: #7b93b3; stroke-width: 1.8; }
-.savings-dot.saved { stroke: #3f9d78; stroke-width: 2; }
+.savings-dot.saved { stroke: #6a5ae0; stroke-width: 2; }
 
-.now-halo { fill: none; stroke: #54aa85; stroke-width: 1.6; opacity: 0.5; }
+.now-halo { fill: none; stroke: #8b7cf0; stroke-width: 1.6; opacity: 0.5; }
 .now-guide { stroke: #b9c7d8; stroke-width: 1.2; stroke-dasharray: 4 5; }
 .now-label { font-size: 10px; font-weight: 800; letter-spacing: 0.14em; fill: #6f8299; }
 
