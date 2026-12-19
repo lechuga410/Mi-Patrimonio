@@ -1,6 +1,7 @@
 // Vista principal (dashboard) extraída de src/App.tsx sin cambios de comportamiento.
 
 import { FlightFuelBudget } from '../components/FlightFuelBudget'
+import { ConsumptionPillars } from '../components/ConsumptionPillars'
 import { IncomeDistributionChart } from '../components/IncomeDistributionChart'
 import { PatrimonialGoalsRoadmap } from '../components/PatrimonialGoalsRoadmap'
 import { SavingsRateChart } from '../components/SavingsRateChart'
@@ -217,6 +218,8 @@ export function DashboardView({
       </section>
 
       <FlightFuelBudget monthlyIncome={workProfile.monthlyIncome} movements={movements} now={now} />
+
+      <ConsumptionPillars monthlyIncome={workProfile.monthlyIncome} />
 
       <section className={`panel goals-panel dashboard-goal${activePatrimonialGoal ? '' : ' dashboard-goal-empty'}`}>
         <div className="goal-intro"><span className="section-kicker">TU SIGUIENTE PASO</span><h2>Meta patrimonial</h2><p>Define el valor que quieres alcanzar y consulta cuánto te falta.</p></div>

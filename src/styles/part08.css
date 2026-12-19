@@ -1420,3 +1420,327 @@
 
 .savings-legend i { width: 16px; height: 4px; border-radius: 999px; }
 .savings-legend i.legend-dot { width: 8px; height: 8px; }
+
+
+/* ===== Pilares del consumo: estructura viva del mes ===== */
+.consumption-pillars {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  padding: 26px 30px 22px;
+  border: 1px solid #16283c;
+  border-radius: 18px;
+  background:
+    radial-gradient(ellipse 60% 42% at 50% -6%, #1e3d6166, transparent 66%),
+    linear-gradient(180deg, #0b1725, #0a121c 58%, #070c13);
+  color: #e8f1fb;
+}
+
+.consumption-pillars::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background-image:
+    linear-gradient(#ffffff09 1px, transparent 1px),
+    linear-gradient(90deg, #ffffff09 1px, transparent 1px);
+  background-size: 48px 48px;
+  mask-image: linear-gradient(180deg, transparent, #000 38%, #000);
+}
+
+.pillars-head {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  gap: 26px;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+
+.pillars-head h2 { margin: 3px 0 5px; font-size: 22px; letter-spacing: -0.02em; }
+.pillars-head p { max-width: 620px; margin: 0; color: #93a9c0; font-size: 12px; line-height: 1.5; }
+.consumption-pillars .section-kicker { color: #5fc7e8; }
+
+.pillars-source {
+  display: grid;
+  gap: 6px;
+  min-width: 268px;
+  padding: 13px 15px;
+  border: 1px solid #1d3145;
+  border-radius: 14px;
+  background: #0e1b28b8;
+}
+
+.pillars-source > span { color: #7f95ad; font-size: 9.5px; font-weight: 700; letter-spacing: 0.14em; }
+.pillars-source > strong { font-size: 21px; font-variant-numeric: tabular-nums; }
+.pillars-source > small { color: #8ea3ba; font-size: 10.5px; }
+
+.pillars-bar { height: 6px; overflow: hidden; border-radius: 999px; background: #16283a; }
+.pillars-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #5fc7e8, #7fd08a 55%, #f0b45a);
+  transition: width 450ms cubic-bezier(0.22, 0.8, 0.24, 1);
+}
+
+.pillars-stage { position: relative; z-index: 2; margin-top: 20px; }
+
+.pillars-row {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: clamp(14px, 2.4vw, 52px);
+  align-items: end;
+}
+
+.pillar {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  padding-top: 30px;
+  outline: none;
+}
+
+/* Corriente de dinero que alimenta el pilar */
+.pillar-current {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 2px;
+  height: 30px;
+  transform: translateX(-50%);
+  border-radius: 2px;
+  background: linear-gradient(180deg, transparent, var(--accent), transparent);
+  background-size: 100% 200%;
+  opacity: 0.65;
+  animation: pillar-current 2.6s linear infinite;
+}
+
+@keyframes pillar-current {
+  from { background-position: 0 -100%; }
+  to { background-position: 0 100%; }
+}
+
+.pillar-current::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 12px var(--accent);
+  transform: translateX(-50%);
+  animation: pillar-drop 2.6s ease-in infinite;
+}
+
+@keyframes pillar-drop {
+  0% { top: -4px; opacity: 0; }
+  25% { opacity: 1; }
+  100% { top: 30px; opacity: 0; }
+}
+
+.pillar-head { display: grid; gap: 2px; text-align: center; }
+.pillar-head h3 { margin: 0; color: #d5e4f4; font-size: 11.5px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; }
+.pillar-state { color: #6f88a1; font-size: 8.5px; font-weight: 700; letter-spacing: 0.18em; }
+
+.pillar-tube {
+  position: relative;
+  width: clamp(58px, 5.4vw, 96px);
+  height: clamp(178px, 22vh, 252px);
+  overflow: hidden;
+  border: 1px solid #ffffff1f;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #ffffff12, #ffffff05 42%, #00000038);
+  box-shadow: inset 0 0 26px #000000b8, 0 20px 44px #0000005c;
+}
+
+.pillar-liquid {
+  position: absolute;
+  inset: auto 0 0 0;
+  height: var(--fill, 0%);
+  overflow: hidden;
+  background: linear-gradient(180deg, #ffffffb0, var(--accent) 38%, color-mix(in srgb, var(--accent) 62%, #000) 100%);
+  box-shadow: 0 0 30px var(--accent), inset 0 0 22px #ffffff5c;
+  transition: height 900ms cubic-bezier(0.22, 0.8, 0.24, 1);
+  animation: pillar-rise 1.3s cubic-bezier(0.22, 0.8, 0.24, 1) both;
+}
+
+@keyframes pillar-rise {
+  from { height: 0; }
+  to { height: var(--fill, 0%); }
+}
+
+.pillar-surface {
+  position: absolute;
+  top: -3px;
+  left: 0;
+  right: 0;
+  height: 7px;
+  border-radius: 999px;
+  background: #ffffffd0;
+  filter: blur(1.2px);
+  animation: pillar-bob 3.6s ease-in-out infinite;
+}
+
+@keyframes pillar-bob {
+  0%, 100% { transform: translateY(0) scaleX(1); }
+  50% { transform: translateY(-2.6px) scaleX(0.94); }
+}
+
+.pillar-bubble {
+  position: absolute;
+  bottom: 4px;
+  left: 50%;
+  width: var(--size, 5px);
+  height: var(--size, 5px);
+  border-radius: 50%;
+  background: #ffffffa6;
+  animation: pillar-bubble var(--dur, 4s) linear infinite;
+  animation-delay: var(--delay, 0s);
+}
+
+@keyframes pillar-bubble {
+  0% { transform: translate(-50%, 0) scale(0.5); opacity: 0; }
+  22% { opacity: 0.85; }
+  100% { transform: translate(-50%, -240px) scale(1.05); opacity: 0; }
+}
+
+.pillar-glow {
+  position: absolute;
+  bottom: -12%;
+  left: 50%;
+  width: 190%;
+  height: 74%;
+  transform: translateX(-50%);
+  border-radius: 50%;
+  background: radial-gradient(50% 50% at 50% 62%, var(--accent), transparent 72%);
+  opacity: 0.34;
+  filter: blur(22px);
+  pointer-events: none;
+  transition: opacity 320ms ease;
+}
+
+.pillar-foot { display: grid; gap: 2px; justify-items: center; text-align: center; }
+.pillar-foot-label { color: #64798f; font-size: 8.5px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; }
+
+.pillar-input {
+  width: clamp(96px, 8vw, 132px);
+  padding: 4px 8px;
+  border: 1px solid #22384d;
+  border-radius: 9px;
+  background: #0f1d2b;
+  color: #eaf3fd;
+  font: inherit;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  transition: border-color 160ms ease, background 160ms ease;
+}
+
+.pillar-input:hover { border-color: #2f4c68; }
+.pillar-input:focus { border-color: var(--accent, #5fc7e8); background: #122436; outline: none; }
+.pillar-input::placeholder { color: #3f5568; }
+
+.pillar-share { color: #7f95ad; font-size: 9.5px; letter-spacing: 0.04em; }
+
+/* Al pasar el cursor: cuánto cuesta mantenerlo encendido */
+.pillar-hover {
+  position: absolute;
+  top: 44%;
+  left: 50%;
+  z-index: 4;
+  display: grid;
+  gap: 3px;
+  width: max-content;
+  max-width: 230px;
+  padding: 11px 13px;
+  border: 1px solid #24405a;
+  border-radius: 13px;
+  background: #0b1a28f2;
+  text-align: left;
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-50%, -50%) scale(0.94);
+  transition: opacity 180ms ease, transform 180ms ease;
+}
+
+.pillar:hover .pillar-hover,
+.pillar:focus-visible .pillar-hover {
+  opacity: 1;
+  transform: translate(-50%, -50%) scale(1);
+}
+
+.pillar-hover-title { color: #7f95ad; font-size: 9px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; }
+.pillar-hover strong { color: #fff; font-size: 17px; font-variant-numeric: tabular-nums; }
+.pillar-hover strong em { color: #8fa6bd; font-size: 10px; font-style: normal; }
+.pillar-hover span { color: #a9bed4; font-size: 10.5px; }
+.pillar-hover-note { color: #7f95ad !important; font-size: 9.5px !important; }
+
+/* Pilar apagado: sin líquido, sin brillo, en frío respecto a sus vecinos */
+.pillar.is-off { --accent: #4d5f70; }
+.pillar.is-off .pillar-liquid { height: 0 !important; animation: none; }
+.pillar.is-off .pillar-glow { opacity: 0.04; }
+.pillar.is-off .pillar-current { opacity: 0.12; }
+.pillar.is-off .pillar-current::after { display: none; }
+.pillar.is-off .pillar-tube { background: linear-gradient(180deg, #ffffff08, #0000004d); box-shadow: inset 0 0 34px #000000e0; }
+.pillar.is-off .pillar-head h3 { color: #5f7488; }
+.pillar.is-off .pillar-state { color: #c98a6a; }
+.pillar.is-off .pillar-input { color: #8095a8; }
+.pillar.is-off .pillar-share { color: #5f7488; }
+
+.pillar-off-mark {
+  position: absolute;
+  top: 50%;
+  left: 10%;
+  right: 10%;
+  height: 0;
+  border-top: 1px dashed #64798f66;
+}
+
+.pillars-beam {
+  position: relative;
+  height: 10px;
+  margin-bottom: 20px;
+  overflow: hidden;
+  border: 1px solid #ffffff14;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #5fc7e81f, #7fd08a2e 45%, #f0b45a2b);
+  box-shadow: 0 8px 26px #00000059, inset 0 1px 0 #ffffff1c;
+}
+
+.pillars-beam > span {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, #ffffff5e, transparent);
+  transform: translateX(-100%);
+  animation: beam-sweep 5.5s linear infinite;
+}
+
+@keyframes beam-sweep {
+  to { transform: translateX(100%); }
+}
+
+.pillars-plinth {
+  height: 13px;
+  margin-top: 3px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #2b4a68, #13222f 72%);
+  box-shadow: 0 12px 32px #00000080, inset 0 1px 0 #ffffff1f;
+}
+
+@media (max-width: 900px) {
+  .pillars-row { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pillar-current,
+  .pillar-current::after,
+  .pillar-surface,
+  .pillar-bubble,
+  .pillars-beam > span,
+  .pillar-liquid { animation: none; }
+}
