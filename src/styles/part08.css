@@ -1122,7 +1122,7 @@
 .roadmap-map {
   width: 100%;
   min-height: 0;
-  aspect-ratio: 1400 / 170;
+  aspect-ratio: 1400 / 330;
   margin: 0 0 12px;
   background: linear-gradient(180deg, #f8fbff, #eef5fc 58%, #e9f1f9);
 }
@@ -1141,7 +1141,6 @@
   inset: 0;
   pointer-events: none;
   background:
-    radial-gradient(circle at 93% 24%, #ffe9b8 0 2%, #ffe9b855 2.2%, transparent 4.2%),
     radial-gradient(ellipse at 16% 22%, #ffffffc4 0 9%, transparent 10%),
     radial-gradient(ellipse at 58% 14%, #ffffffa8 0 6.5%, transparent 7.5%),
     radial-gradient(ellipse at 34% 34%, #ffffff85 0 4.5%, transparent 5.5%);
@@ -1743,4 +1742,148 @@
   .pillar-bubble,
   .pillars-beam > span,
   .pillar-liquid { animation: none; }
+}
+
+
+/* ===== Ruta a tu meta: ciclo día/noche (40 s + 40 s) y pistas de aterrizaje ===== */
+.roadmap-sky {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  opacity: 0;
+  background:
+    radial-gradient(ellipse 68% 58% at 22% 6%, #1d3f74, transparent 62%),
+    linear-gradient(180deg, #061024, #0e2140 52%, #17324f 100%);
+  animation: roadmap-night 80s ease-in-out infinite;
+}
+
+.roadmap-stars {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  opacity: 0;
+  background-image:
+    radial-gradient(1.6px 1.6px at 8% 18%, #ffffff, transparent),
+    radial-gradient(1.4px 1.4px at 17% 32%, #eaf3ff, transparent),
+    radial-gradient(1.8px 1.8px at 26% 12%, #ffffff, transparent),
+    radial-gradient(1.3px 1.3px at 34% 26%, #dceaff, transparent),
+    radial-gradient(1.7px 1.7px at 43% 9%, #ffffff, transparent),
+    radial-gradient(1.4px 1.4px at 52% 22%, #eaf3ff, transparent),
+    radial-gradient(1.6px 1.6px at 61% 13%, #ffffff, transparent),
+    radial-gradient(1.3px 1.3px at 69% 29%, #dceaff, transparent),
+    radial-gradient(1.8px 1.8px at 77% 16%, #ffffff, transparent),
+    radial-gradient(1.4px 1.4px at 86% 27%, #eaf3ff, transparent),
+    radial-gradient(1.6px 1.6px at 93% 11%, #ffffff, transparent),
+    radial-gradient(1.4px 1.4px at 47% 34%, #ffffff, transparent);
+  animation: roadmap-stars 80s ease-in-out infinite;
+}
+
+.roadmap-sun {
+  position: absolute;
+  top: 9%;
+  right: 7%;
+  z-index: 2;
+  width: clamp(38px, 3.4vw, 62px);
+  height: clamp(38px, 3.4vw, 62px);
+  border-radius: 50%;
+  pointer-events: none;
+  background: radial-gradient(circle at 42% 36%, #fff8dc, #ffd166 56%, #ffb347);
+  box-shadow: 0 0 60px #ffd16673;
+  animation: roadmap-sun 80s ease-in-out infinite;
+}
+
+.roadmap-moon {
+  position: absolute;
+  top: 11%;
+  left: 9%;
+  z-index: 2;
+  width: clamp(26px, 2.4vw, 44px);
+  height: clamp(26px, 2.4vw, 44px);
+  border-radius: 50%;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(circle at 38% 34%, #f7fbff, #cfe0f2 62%, #b3c9e2);
+  box-shadow: 0 0 54px #cfe0f280;
+  animation: roadmap-moon 80s ease-in-out infinite;
+}
+
+@keyframes roadmap-night {
+  0%, 32% { opacity: 0; }
+  50%, 84% { opacity: 0.76; }
+  100% { opacity: 0; }
+}
+
+@keyframes roadmap-stars {
+  0%, 38% { opacity: 0; }
+  56%, 80% { opacity: 0.92; }
+  100% { opacity: 0; }
+}
+
+@keyframes roadmap-sun {
+  0%, 30% { opacity: 1; transform: translateY(0); }
+  46%, 88% { opacity: 0; transform: translateY(16px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes roadmap-moon {
+  0%, 42% { opacity: 0; transform: translateY(-12px); }
+  56%, 82% { opacity: 1; transform: translateY(0); }
+  100% { opacity: 0; transform: translateY(-12px); }
+}
+
+.roadmap-plane { z-index: 3; }
+.roadmap-start, .roadmap-target { z-index: 3; }
+
+.roadmap-plane-icon { animation: roadmap-plane-lamp 80s ease-in-out infinite; }
+
+@keyframes roadmap-plane-lamp {
+  0%, 38% { filter: drop-shadow(0 4px 8px #173b3240); }
+  54%, 84% { filter: drop-shadow(0 0 11px #ffe9a8cc) drop-shadow(0 4px 8px #00000073); }
+  100% { filter: drop-shadow(0 4px 8px #173b3240); }
+}
+
+/* Pistas de aterrizaje: asfalto, eje, umbrales y balizas que se encienden de noche */
+.roadmap-runway .runway-strip { fill: #343f4e; stroke: #ffffff26; stroke-width: 0.6; }
+.roadmap-runway .runway-center { stroke: #eef4fb; stroke-width: 1.5; stroke-dasharray: 7 6; opacity: 0.72; }
+.roadmap-runway .runway-threshold { stroke: #eef4fb; stroke-width: 2; opacity: 0.68; }
+.roadmap-runway .runway-light {
+  fill: #ffe9a8;
+  opacity: 0;
+  filter: drop-shadow(0 0 3.5px #ffd166);
+  animation: roadmap-lights 80s ease-in-out infinite;
+}
+
+@keyframes roadmap-lights {
+  0%, 34% { opacity: 0; }
+  52%, 84% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+/* Las etiquetas se leen en ambos momentos (chip claro de día, oscuro de noche) */
+.roadmap-start,
+.roadmap-target {
+  padding: 4px 9px;
+  border: 1px solid #e3eaf3;
+  border-radius: 10px;
+  background: #ffffffcc;
+  animation: roadmap-label 80s ease-in-out infinite;
+}
+
+@keyframes roadmap-label {
+  0%, 40% { background: #ffffffcc; border-color: #e3eaf3; color: #294568; }
+  52%, 84% { background: #0b1a2bd9; border-color: #2b4a6b; color: #dcebf9; }
+  96%, 100% { background: #ffffffcc; border-color: #e3eaf3; color: #294568; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .roadmap-sky,
+  .roadmap-stars,
+  .roadmap-sun,
+  .roadmap-moon,
+  .roadmap-plane-icon,
+  .roadmap-start,
+  .roadmap-target,
+  .roadmap-runway .runway-light { animation: none; }
 }

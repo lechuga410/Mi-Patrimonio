@@ -10,8 +10,9 @@ interface PatrimonialGoalsRoadmapProps {
 // El viewBox replica la proporción del contenedor (CSS: aspect-ratio 1400/170),
 // así el mapa llena el panel completo sin estirarse ni deformar el avión.
 const VIEW_W = 1400
-const VIEW_H = 170
-const ROUTE_D = 'M60 138 C 240 74 360 150 520 118 S 760 52 900 104 S 1160 152 1340 46'
+const VIEW_H = 330
+// Ruta en "L acostada": tramo largo y bajo (mucho recorrido) que sube al final hacia la meta.
+const ROUTE_D = 'M60 276 C 220 248 340 288 500 266 S 740 240 880 268 S 1020 252 1100 226 C 1200 184 1258 116 1338 52'
 
 const formatCurrency = (amount: number) =>
   new Intl.NumberFormat('es-CO', {
@@ -31,6 +32,26 @@ interface RoutePoint {
   y: number
 }
 
+const RUNWAY_LIGHTS = [-0.86, -0.52, -0.18, 0.18, 0.52, 0.86]
+
+/** Pista de aterrizaje: franja de asfalto con eje, umbrales y balizas que se encienden de noche. */
+function Runway({ x, y, angle, width = 150, height = 30 }: { x: number; y: number; angle: number; width?: number; height?: number }) {
+  return (
+    <g className="roadmap-runway" transform={`translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${angle.toFixed(1)})`} aria-hidden="true">
+      <rect className="runway-strip" x={-width / 2} y={-height / 2} width={width} height={height} rx="5" />
+      <line className="runway-center" x1={-width / 2 + 12} y1="0" x2={width / 2 - 12} y2="0" />
+      <line className="runway-threshold" x1={-width / 2 + 7} y1={-height / 2 + 5} x2={-width / 2 + 7} y2={height / 2 - 5} />
+      <line className="runway-threshold" x1={width / 2 - 7} y1={-height / 2 + 5} x2={width / 2 - 7} y2={height / 2 - 5} />
+      {RUNWAY_LIGHTS.map((fraction, index) => (
+        <g key={index}>
+          <circle className="runway-light" cx={fraction * (width / 2 - 8)} cy={-height / 2 - 2} r="2" />
+          <circle className="runway-light" cx={fraction * (width / 2 - 8)} cy={height / 2 + 2} r="2" />
+        </g>
+      ))}
+    </g>
+  )
+}
+
 export function PatrimonialGoalsRoadmap({ goals, currentTotal, onDeleteGoal }: PatrimonialGoalsRoadmapProps) {
   const activeGoal = goals.find((goal) => !goal.achievedAt)
   const achievedGoals = goals.filter((goal) => goal.achievedAt).reverse()
@@ -39,6 +60,7 @@ export function PatrimonialGoalsRoadmap({ goals, currentTotal, onDeleteGoal }: P
   const pathRef = useRef<SVGPathElement>(null)
   const [plane, setPlane] = useState<{ x: number; y: number; angle: number }>({ x: 60, y: 138, angle: 0 })
   const [waypoints, setWaypoints] = useState<RoutePoint[]>([])
+  const [runways, setRunways] = useState<{ start: RoutePoint & { angle: number }; end: RoutePoint & { angle: number } }>()
 
   useEffect(() => {
     const path = pathRef.current
@@ -52,6 +74,15 @@ export function PatrimonialGoalsRoadmap({ goals, currentTotal, onDeleteGoal }: P
       const point = path.getPointAtLength(fraction * total)
       return { x: point.x, y: point.y }
     }))
+    // Pistas de aterrizaje: alineadas con la tangente de la ruta en el inicio y en la meta.
+    const startPoint = path.getPointAtLength(0)
+    const startAhead = path.getPointAtLength(Math.min(12, total))
+    const endPoint = path.getPointAtLength(total)
+    const endBehind = path.getPointAtLength(Math.max(total - 12, 0))
+    setRunways({
+      start: { x: startPoint.x, y: startPoint.y, angle: (Math.atan2(startAhead.y - startPoint.y, startAhead.x - startPoint.x) * 180) / Math.PI },
+      end: { x: endPoint.x, y: endPoint.y, angle: (Math.atan2(endPoint.y - endBehind.y, endPoint.x - endBehind.x) * 180) / Math.PI },
+    })
   }, [progress, goals.length])
 
   const planeLeft = `${((plane.x / VIEW_W) * 100).toFixed(2)}%`
@@ -71,6 +102,10 @@ export function PatrimonialGoalsRoadmap({ goals, currentTotal, onDeleteGoal }: P
           ? `Ruta hacia ${formatCurrency(activeGoal.targetAmount)}, avance ${progress.toFixed(0)} por ciento`
           : 'Ruta patrimonial lista para fijar un nuevo hito'}
       >
+        <div className="roadmap-sky" aria-hidden="true" />
+        <div className="roadmap-stars" aria-hidden="true" />
+        <div className="roadmap-sun" aria-hidden="true" />
+        <div className="roadmap-moon" aria-hidden="true" />
         <svg className="roadmap-route" viewBox={`0 0 ${VIEW_W} ${VIEW_H}`} preserveAspectRatio="none" aria-hidden="true">
           <defs>
             <linearGradient id="roadmap-progress" x1="0" y1="0" x2="1" y2="0">
@@ -88,8 +123,12 @@ export function PatrimonialGoalsRoadmap({ goals, currentTotal, onDeleteGoal }: P
           </defs>
 
           {/* horizonte y terreno */}
-          <path d="M0 170 C 190 116 340 154 520 132 S 820 106 980 140 S 1240 116 1400 150 L1400 170 Z" fill="url(#roadmap-hills-far)" />
-          <path d="M0 170 C 230 142 390 162 600 148 S 900 130 1080 156 S 1300 140 1400 162 L1400 170 Z" fill="url(#roadmap-hills-near)" />
+          <path d="M0 330 C 190 286 340 316 520 296 S 820 276 980 306 S 1240 280 1400 310 L1400 330 Z" fill="url(#roadmap-hills-far)" />
+          <path d="M0 330 C 230 306 390 324 600 312 S 900 296 1080 320 S 1300 306 1400 322 L1400 330 Z" fill="url(#roadmap-hills-near)" />
+
+          {/* pistas de aterrizaje: inicio y meta */}
+          {runways && <Runway x={runways.start.x} y={runways.start.y} angle={runways.start.angle} />}
+          {runways && <Runway x={runways.end.x} y={runways.end.y} angle={runways.end.angle} />}
 
           {/* ruta */}
           <path ref={pathRef} className="roadmap-route-base" d={ROUTE_D} pathLength={100} />
@@ -108,7 +147,7 @@ export function PatrimonialGoalsRoadmap({ goals, currentTotal, onDeleteGoal }: P
           ))}
 
           {/* bandera de meta (dentro del mapa: no se recorta) */}
-          <g className="roadmap-flag-mark" transform="translate(1318 54)">
+          <g className="roadmap-flag-mark" transform="translate(1330 60)">
             <circle className="roadmap-flag-base" cx="0" cy="0" r="4.6" />
             <line x1="0" y1="0" x2="0" y2="-40" />
             <path d="M0 -40 L27 -32 L0 -22 Z" />
