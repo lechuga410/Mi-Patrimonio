@@ -732,3 +732,57 @@
 .now-guide { stroke: rgba(125, 143, 166, .5); stroke-dasharray: 2 4; }
 .now-label { font-size: 9.5px; font-weight: 800; letter-spacing: .14em; fill: #7d8fa6; }
 .savings-nav { display: flex; justify-content: space-between; align-items: center; gap: 12px; font-size: 11.5px; color: #7d8fa6; }
+
+
+/* ===== Ultra-wide (34" 3440×1440): aprovechar todo el ancho =====
+   Van al FINAL del bundle de estilos: part03 redefine .main-panel y hay que ganarle. */
+@media (min-width: 1700px) {
+  .main-panel {
+    width: min(100%, 2760px);
+  }
+  .metrics-grid {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+  .overview-grid,
+  .content-grid {
+    grid-template-columns: minmax(0, 1.75fr) minmax(320px, 0.9fr);
+  }
+}
+
+@media (min-width: 2600px) {
+  .main-panel {
+    width: 100%;
+    padding-left: clamp(40px, 2.6vw, 96px);
+    padding-right: clamp(40px, 2.6vw, 96px);
+  }
+  .overview-grid,
+  .content-grid {
+    grid-template-columns: minmax(0, 2fr) minmax(360px, 1fr);
+    gap: 18px;
+  }
+  .hero-card {
+    padding-left: clamp(28px, 2vw, 48px);
+    padding-right: clamp(28px, 2vw, 48px);
+  }
+}
+
+
+/* ===== Ultra-wide: gráficos sin deformar y controles contenidos =====
+   Los SVG usan preserveAspectRatio="none": si se estiran a 3200px el texto se
+   deforma horizontalmente. Se limita el ancho y se sube la altura para que la
+   relación de escala x/y quede ≈ 1 (texto legible y curva con presencia). */
+@media (min-width: 1700px) {
+  .savings-plot svg { max-width: 1270px; height: 420px; margin: 0 auto; }
+  .investment-growth-chart > svg { max-width: 1570px; height: 300px; margin: 0 auto; }
+  .capital-yield-chart > svg { max-width: 1570px; height: 300px; margin: 0 auto; }
+  .daily-interest-chart > svg { max-width: 1520px; height: 320px; margin: 0 auto; }
+  .long-term-projection-chart > svg { max-width: 1510px; height: 310px; margin: 0 auto; }
+  .roadmap-map > svg { max-width: 1100px; margin: 0 auto; }
+
+  .flow-chart { max-width: 2000px; margin-left: auto; margin-right: auto; }
+  .month-bars { width: min(100%, 64px); }
+  .goal-controls .button { max-width: 360px; justify-content: center; }
+  .allocation-panel .portfolio-bars { max-width: 1000px; margin-left: auto; margin-right: auto; }
+  .data-form input,
+  .data-form select { max-width: 460px; }
+}

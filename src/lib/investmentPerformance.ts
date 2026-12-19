@@ -60,7 +60,10 @@ function buildLots(investment: Investment, movements: Movement[]) {
   const contributions = movements.filter((movement) => isInvestmentFlow(movement, investment))
   const recordedContributions = contributions.reduce((sum, movement) => sum + signedFlowAmount(movement), 0)
   const openingAt = localTimestamp(investment.date, investment.openingTime)
-  const verifiedAt = investment.verifiedAt ? new Date(investment.verifiedAt).getTime() : Number.NaN
+  const verifiedAtRaw = investment.verifiedAt ? new Date(investment.verifiedAt).getTime() : Number.NaN
+  // Un corte anterior a la apertura se ancla a "justo antes de abrir": evita días de interés
+  // fantasma y deja contar los flujos del propio día de apertura.
+  const verifiedAt = Number.isFinite(verifiedAtRaw) ? Math.max(verifiedAtRaw, openingAt - 1) : verifiedAtRaw
   const verifiedBalance = investment.verifiedBalance
   if (
     Number.isFinite(verifiedAt)
@@ -166,7 +169,14 @@ export function calculateInvestmentHistory(
     .map((movement) => ({ movement, timestamp: movementTimestamp(movement) }))
     .sort((left, right) => left.timestamp - right.timestamp)
   const hasVerification = hasVerifiedBalance(investment)
-  const verifiedAt = hasVerification ? new Date(investment.verifiedAt).getTime() : Number.NaN
+  const openingAt = localTimestamp(investment.date, investment.openingTime)
+  const verifiedAtRaw = hasVerification ? new Date(investment.verifiedAt).getTime() : Number.NaN
+  const verifiedAt = Number.isFinite(verifiedAtRaw) ? Math.max(verifiedAtRaw, openingAt - 1) : verifiedAtRaw
+  // El rango nunca arranca antes de que exista la cuenta (o del corte, si es anterior):
+  // evita el tramo plano en cero y el salto vertical al abrir ("cliff") y recorta los puntos.
+  const firstAt = Number.isFinite(verifiedAt) && verifiedAt < openingAt ? verifiedAt : openingAt
+  const from = Math.max(startAt, Number.isFinite(firstAt) ? firstAt : startAt)
+  if (!Number.isFinite(from) || from >= endAt) return []
   const principalAtVerification = hasVerification
     ? typeof investment.verifiedPrincipal === 'number' && Number.isFinite(investment.verifiedPrincipal)
       ? investment.verifiedPrincipal
@@ -190,12 +200,12 @@ export function calculateInvestmentHistory(
     ]
     : buildLots(investment, movements)
   const currentLots = buildLots(investment, movements)
-  const timestamps = new Set<number>([startAt, endAt])
-  addHistoryTimestamps(timestamps, startAt, endAt)
+  const timestamps = new Set<number>([from, endAt])
+  addHistoryTimestamps(timestamps, from, endAt)
   for (const { timestamp } of contributions) {
-    if (timestamp >= startAt && timestamp <= endAt) timestamps.add(timestamp)
+    if (timestamp >= from && timestamp <= endAt) timestamps.add(timestamp)
   }
-  if (hasVerification && verifiedAt >= startAt && verifiedAt <= endAt) timestamps.add(verifiedAt)
+  if (hasVerification && verifiedAt >= from && verifiedAt <= endAt) timestamps.add(verifiedAt)
 
   const sortedTimestamps = [...timestamps].sort((left, right) => left - right)
   const timestampsPerDay = new Map<string, number>()
