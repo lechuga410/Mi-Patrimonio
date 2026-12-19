@@ -78,6 +78,7 @@ export function DashboardView({
       accent: account.accent,
       share: totalPatrimonyBase > 0 ? Math.max((account.value / totalPatrimonyBase) * 100, 2) : 0,
     }))
+  const goalPercent = goalAmount > 0 ? Math.min(Math.round((totalPatrimonyBase / goalAmount) * 100), 100) : 0
 
   return (
     <>
@@ -212,13 +213,13 @@ export function DashboardView({
             <div className="goal-active">
               <span>SIGUIENTE HITO</span>
               <strong>{formatCurrency(activePatrimonialGoal.targetAmount)}</strong>
-              <small>Tu patrimonio actual es {formatCurrency(summary.totalPatrimonio)}</small>
+              <small>Fijada el {new Intl.DateTimeFormat('es-CO', { day: '2-digit', month: 'short', year: 'numeric' }).format(new Date(activePatrimonialGoal.createdAt))}</small>
             </div>
             <div className="goal-result">
-              <span>{goalGap ? 'Te faltan' : 'Hito alcanzado'}</span>
+              <span>{goalGap ? 'TE FALTAN' : 'HITO ALCANZADO'}</span>
               <strong>{formatCurrency(goalGap)}</strong>
-              <small>{goalGap ? 'Al llegar, guardaremos permanentemente la fecha y la hora.' : 'Guardando el momento en tu historial…'}</small>
-              <div className="goal-progress"><span style={{ width: `${Math.min((summary.totalPatrimonio / goalAmount) * 100, 100)}%` }} /></div>
+              <div className="goal-progress" role="img" aria-label={`Avance ${goalPercent} por ciento de la meta`}><span style={{ width: `${goalPercent}%` }} /></div>
+              <small>{goalPercent}% completado · patrimonio actual {formatCurrency(summary.totalPatrimonio)}</small>
             </div>
           </>
         ) : (

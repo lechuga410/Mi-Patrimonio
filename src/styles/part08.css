@@ -777,7 +777,6 @@
   .capital-yield-chart > svg { max-width: 1570px; height: 300px; margin: 0 auto; }
   .daily-interest-chart > svg { max-width: 1520px; height: 320px; margin: 0 auto; }
   .long-term-projection-chart > svg { max-width: 1510px; height: 310px; margin: 0 auto; }
-  .roadmap-map > svg { max-width: 1100px; margin: 0 auto; }
 
   .flow-chart { max-width: 2000px; margin-left: auto; margin-right: auto; }
   .month-bars { width: min(100%, 64px); }
@@ -1058,3 +1057,92 @@
 
 .hero-accounts-empty { margin: 0; color: #a9c0dd; font-size: 11px; }
 .hero-accounts-more { color: #9db8d8; font-size: 10px; letter-spacing: 0.05em; }
+
+
+/* ===== Meta patrimonial: tarjetas y proporciones ===== */
+.goal-active,
+.goal-result {
+  display: grid;
+  gap: 9px;
+  padding: 18px 20px;
+  border: 1px solid #e3eaf3;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 6px 18px #1f38500a;
+}
+
+.goal-active > span,
+.goal-result > span {
+  color: #7787a0;
+  font-size: 9px;
+  font-weight: 750;
+  letter-spacing: 0.11em;
+}
+
+.goal-active > strong,
+.goal-result > strong {
+  color: #294568;
+  font-size: clamp(24px, 1.9vw, 34px);
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+}
+
+.goal-active > small,
+.goal-result > small { color: #7d8b9e; font-size: 11px; }
+
+.goal-result .goal-progress {
+  height: 8px;
+  overflow: hidden;
+  border-radius: 999px;
+  border: 0;
+}
+
+.goal-result .goal-progress span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #4c7eb8, #6ea2dd);
+}
+
+@media (min-width: 1500px) {
+  .goals-panel {
+    grid-template-columns: minmax(300px, 1fr) minmax(280px, 0.85fr) minmax(320px, 1fr);
+    gap: 36px;
+    padding-left: clamp(26px, 3.4vw, 76px);
+    padding-right: clamp(26px, 3.4vw, 76px);
+  }
+  .goals-panel.dashboard-goal-empty {
+    grid-template-columns: minmax(320px, 1fr) minmax(0, 1.15fr);
+  }
+}
+
+/* ===== Ruta a tu meta: el mapa escala con su contenedor sin deformarse =====
+   El contenedor replica la proporción del viewBox (360×190), así el SVG que lo
+   llena queda con escalas x/y iguales: el camino no se estira y el avión apunta
+   en la dirección real de la ruta. */
+.roadmap-map {
+  width: min(100%, 780px);
+  min-height: 0;
+  aspect-ratio: 360 / 190;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.roadmap-map > svg { max-width: none; margin: 0; }
+
+.roadmap-panel .roadmap-active-meta { font-size: 11px; }
+.roadmap-panel .roadmap-active-meta strong { font-size: 10px; }
+
+
+/* Ruta a tu meta: en ultra-wide el mapa a la izquierda y la información al lado */
+@media (min-width: 1500px) {
+  .roadmap-panel {
+    grid-template-columns: minmax(0, 820px) minmax(220px, 1fr);
+    align-items: center;
+    column-gap: 34px;
+  }
+  .roadmap-panel .section-heading { grid-column: 1 / -1; }
+  .roadmap-panel .roadmap-map { grid-column: 1; margin: 0; }
+  .roadmap-panel .roadmap-active-meta,
+  .roadmap-panel .roadmap-history { grid-column: 2; margin-top: 0; }
+}
