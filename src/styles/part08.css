@@ -1782,8 +1782,8 @@
 
 .roadmap-sun {
   position: absolute;
-  top: 9%;
-  right: 7%;
+  top: 32%;
+  left: -8%;
   z-index: 2;
   width: clamp(38px, 3.4vw, 62px);
   height: clamp(38px, 3.4vw, 62px);
@@ -1791,13 +1791,13 @@
   pointer-events: none;
   background: radial-gradient(circle at 42% 36%, #fff8dc, #ffd166 56%, #ffb347);
   box-shadow: 0 0 60px #ffd16673;
-  animation: roadmap-sun 80s ease-in-out infinite;
+  animation: roadmap-sun-arc 80s linear infinite;
 }
 
 .roadmap-moon {
   position: absolute;
-  top: 11%;
-  left: 9%;
+  top: 30%;
+  left: -8%;
   z-index: 2;
   width: clamp(26px, 2.4vw, 44px);
   height: clamp(26px, 2.4vw, 44px);
@@ -1806,7 +1806,7 @@
   opacity: 0;
   background: radial-gradient(circle at 38% 34%, #f7fbff, #cfe0f2 62%, #b3c9e2);
   box-shadow: 0 0 54px #cfe0f280;
-  animation: roadmap-moon 80s ease-in-out infinite;
+  animation: roadmap-moon-arc 80s linear infinite;
 }
 
 @keyframes roadmap-night {
@@ -1821,16 +1821,26 @@
   100% { opacity: 0; }
 }
 
-@keyframes roadmap-sun {
-  0%, 30% { opacity: 1; transform: translateY(0); }
-  46%, 88% { opacity: 0; transform: translateY(16px); }
-  100% { opacity: 1; transform: translateY(0); }
+/* El sol recorre el arco de la izquierda a la derecha y se pone fuera del panel (0-40 s). */
+@keyframes roadmap-sun-arc {
+  0% { left: -8%; top: 32%; opacity: 0; }
+  4% { opacity: 1; }
+  12% { left: 11%; top: 15%; }
+  24% { left: 50%; top: 6%; }
+  36% { left: 78%; top: 13%; }
+  45% { left: 105%; top: 31%; opacity: 1; }
+  50%, 100% { left: 105%; top: 31%; opacity: 0; }
 }
 
-@keyframes roadmap-moon {
-  0%, 42% { opacity: 0; transform: translateY(-12px); }
-  56%, 82% { opacity: 1; transform: translateY(0); }
-  100% { opacity: 0; transform: translateY(-12px); }
+/* La luna entra por el lado opuesto, hace su arco y se pone (40-80 s). */
+@keyframes roadmap-moon-arc {
+  0%, 50% { left: -8%; top: 30%; opacity: 0; }
+  54% { opacity: 1; }
+  62% { left: 11%; top: 15%; }
+  70% { left: 50%; top: 7%; }
+  80% { left: 78%; top: 14%; }
+  88% { left: 105%; top: 30%; opacity: 1; }
+  94%, 100% { left: 105%; top: 30%; opacity: 0; }
 }
 
 .roadmap-plane { z-index: 3; }
@@ -1886,4 +1896,24 @@
   .roadmap-start,
   .roadmap-target,
   .roadmap-runway .runway-light { animation: none; }
+}
+
+
+/* Atardecer y amanecer: luz cálida que tiñe el cielo antes de la noche y antes del día */
+.roadmap-dusk {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  opacity: 0;
+  background: linear-gradient(0deg, #ff7a3c99, #ffa95e4d 38%, #ffd9a600 76%);
+  animation: roadmap-dusk 80s linear infinite;
+}
+
+@keyframes roadmap-dusk {
+  0%, 30% { opacity: 0; }
+  42%, 49% { opacity: 0.9; }
+  55%, 88% { opacity: 0; }
+  94% { opacity: 0.55; }
+  100% { opacity: 0; }
 }

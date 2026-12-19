@@ -103,6 +103,7 @@ export function PatrimonialGoalsRoadmap({ goals, currentTotal, onDeleteGoal }: P
           : 'Ruta patrimonial lista para fijar un nuevo hito'}
       >
         <div className="roadmap-sky" aria-hidden="true" />
+        <div className="roadmap-dusk" aria-hidden="true" />
         <div className="roadmap-stars" aria-hidden="true" />
         <div className="roadmap-sun" aria-hidden="true" />
         <div className="roadmap-moon" aria-hidden="true" />
