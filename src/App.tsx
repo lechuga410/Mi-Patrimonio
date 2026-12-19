@@ -1,4 +1,6 @@
-import { type FormEvent, useEffect, useMemo, useState } from 'react'
+import { type FormEvent, useCallback, useEffect, useMemo, useState } from 'react'
+import { useHashRoute } from './hooks/useHashRoute'
+import { useNowTick } from './hooks/useNowTick'
 import type { CSSProperties } from 'react'
 import { FinancialImportDialog } from './components/FinancialImportDialog'
 import { DailyInterestChart } from './components/DailyInterestChart'
@@ -50,7 +52,7 @@ import { formatCurrency, formatDate, formatLocalDate, formatLocalDateTime, dateB
 import { HORIZON_OPTIONS, MIN_CHART_SPAN_MS, horizonStart, type ChartHorizon, type DailyInterestHorizon } from './lib/chartRanges'
 import { loadCollection, investmentExamples, movementExamples } from './lib/collections'
 import { applyValueDeltas, withWithdrawalReceipt, resolveAvailableAccount } from './lib/investmentOps'
-import { readRoute, type SectionId, type AppRoute } from './lib/navigation'
+import { type SectionId, type AppRoute } from './lib/navigation'
 import './styles/index.css'
 
 const colors = ['#2459a6', '#557fc1', '#6b78b9', '#3182ce', '#8296b2', '#3d668f']
@@ -75,17 +77,20 @@ function NavIcon({ name }: { name: (typeof sections)[number]['icon'] }) {
   return <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">{paths[name]}</svg>
 }
 
-const TICK_INTERVAL_MS = 1_000
-
 function App() {
-  const [now, setNow] = useState(() => new Date())
-  const [route, setRoute] = useState<AppRoute>(readRoute)
-  const activeSection = route.section
-  const [isImportOpen, setIsImportOpen] = useState(false)
-  const [investments, setInvestments] = useState<Investment[]>(() => loadCollection(STORAGE_KEY, investmentExamples))
-  const [movements, setMovements] = useState<Movement[]>(() => loadCollection(MOVEMENTS_STORAGE_KEY, movementExamples))
-  const [dailyInterestHistory, setDailyInterestHistory] = useState<DailyInterestSnapshot[]>(loadDailyInterestHistory)
-  const [patrimonialGoals, setPatrimonialGoals] = useState<PatrimonialGoal[]>(loadPatrimonialGoals)
+  const [isImportOpen, setIsImportOpen] = useState(false)
+  const [investments, setInvestments] = useState<Investment[]>(() => loadCollection(STORAGE_KEY, investmentExamples))
+  const [movements, setMovements] = useState<Movement[]>(() => loadCollection(MOVEMENTS_STORAGE_KEY, movementExamples))
+  const [dailyInterestHistory, setDailyInterestHistory] = useState<DailyInterestSnapshot[]>(loadDailyInterestHistory)
+  const [patrimonialGoals, setPatrimonialGoals] = useState<PatrimonialGoal[]>(loadPatrimonialGoals)
+  const now = useNowTick(useCallback((key: string) => {
+    if (key === STORAGE_KEY) setInvestments(loadCollection(STORAGE_KEY, investmentExamples))
+    if (key === MOVEMENTS_STORAGE_KEY) setMovements(loadCollection(MOVEMENTS_STORAGE_KEY, movementExamples))
+    if (key === DAILY_INTEREST_STORAGE_KEY) setDailyInterestHistory(loadDailyInterestHistory())
+  }, []))
+  const { route, setRoute } = useHashRoute()
+  const activeSection = route.section
+
   const [period, setPeriod] = useState(6)
   const [historyFilter, setHistoryFilter] = useState<'all' | 'income' | 'expense'>('all')
   const [balanceChartHorizon, setBalanceChartHorizon] = useState<ChartHorizon>('all')
@@ -132,40 +137,6 @@ function App() {
     setRoute(nextRoute)
     setFormMessage('')
   }
-
-  useEffect(() => {
-    const syncRoute = () => setRoute(readRoute())
-    window.addEventListener('hashchange', syncRoute)
-    window.addEventListener('popstate', syncRoute)
-    return () => {
-      window.removeEventListener('hashchange', syncRoute)
-      window.removeEventListener('popstate', syncRoute)
-    }
-  }, [])
-
-  useEffect(() => {
-    const refreshNow = () => setNow(new Date())
-    const refreshStoredData = (event: StorageEvent) => {
-      if (event.key === STORAGE_KEY) setInvestments(loadCollection(STORAGE_KEY, investmentExamples))
-      if (event.key === MOVEMENTS_STORAGE_KEY) setMovements(loadCollection(MOVEMENTS_STORAGE_KEY, movementExamples))
-      if (event.key === DAILY_INTEREST_STORAGE_KEY) setDailyInterestHistory(loadDailyInterestHistory())
-    }
-    const interval = window.setInterval(() => {
-      if (document.visibilityState === 'visible') refreshNow()
-    }, TICK_INTERVAL_MS)
-    const refreshWhenVisible = () => {
-      if (document.visibilityState === 'visible') refreshNow()
-    }
-    window.addEventListener('focus', refreshNow)
-    window.addEventListener('storage', refreshStoredData)
-    document.addEventListener('visibilitychange', refreshWhenVisible)
-    return () => {
-      window.clearInterval(interval)
-      window.removeEventListener('focus', refreshNow)
-      window.removeEventListener('storage', refreshStoredData)
-      document.removeEventListener('visibilitychange', refreshWhenVisible)
-    }
-  }, [])
 
   const todayKey = formatLocalDate(now)
   const dailyInterestWithAppendedSnapshots = useMemo(
