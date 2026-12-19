@@ -24,7 +24,7 @@ const PAD_MONTHS = 12
 // El SVG se dibuja en PÍXELES del panel (escala 1:1): así el texto y las líneas
 // mantienen su tamaño real a cualquier ancho y el gráfico llena el panel completo.
 const DEFAULT_PLOT = { width: 760, height: 250 }
-const PAD = { top: 34, right: 22, bottom: 30, left: 22 }
+const PAD = { top: 30, right: 28, bottom: 30, left: 66 }
 const GREEN = '#54aa85'
 const GOLD = '#d9a441'
 const SLATE = '#7d8fa6'
@@ -164,10 +164,30 @@ export function SavingsRateChart({ movements, now, onRegister }: SavingsRateChar
   const range = maxY - minY || 1
   const x = (index: number) => PAD.left + (index / Math.max(series.length - 1, 1)) * (W - PAD.left - PAD.right)
   const y = (value: number) => PAD.top + (1 - (value - minY) / range) * (H - PAD.top - PAD.bottom)
-  const line = (pick: (point: MonthPoint) => number) =>
-    series.map((point, index) => `${index === 0 ? 'M' : 'L'}${x(index).toFixed(1)},${y(pick(point)).toFixed(1)}`).join(' ')
-  const savingsLine = line((point) => point.cumSavings)
-  const savingsArea = `${savingsLine} L${x(series.length - 1).toFixed(1)},${y(0).toFixed(1)} L${x(0).toFixed(1)},${y(0).toFixed(1)} Z`
+  // Curva suave (Catmull-Rom → bézier): los MISMOS datos, trazo orgánico.
+  const smooth = (pick: (point: MonthPoint) => number) => {
+    const points = series.map((point, index) => ({ x: x(index), y: y(pick(point)) }))
+    if (!points.length) return ''
+    if (points.length === 1) return `M${points[0].x.toFixed(1)},${points[0].y.toFixed(1)}`
+    let path = `M${points[0].x.toFixed(1)},${points[0].y.toFixed(1)}`
+    for (let index = 0; index < points.length - 1; index += 1) {
+      const previous = points[index - 1] ?? points[index]
+      const current = points[index]
+      const next = points[index + 1]
+      const after = points[index + 2] ?? next
+      const c1x = current.x + (next.x - previous.x) / 6
+      const c1y = current.y + (next.y - previous.y) / 6
+      const c2x = next.x - (after.x - current.x) / 6
+      const c2y = next.y - (after.y - current.y) / 6
+      path += ` C${c1x.toFixed(1)},${c1y.toFixed(1)} ${c2x.toFixed(1)},${c2y.toFixed(1)} ${next.x.toFixed(1)},${next.y.toFixed(1)}`
+    }
+    return path
+  }
+  const baseline = H - PAD.bottom
+  const savingsLine = smooth((point) => point.cumSavings)
+  const incomeLine = smooth((point) => point.cumIncome)
+  const savingsArea = `${savingsLine} L${x(series.length - 1).toFixed(1)},${baseline.toFixed(1)} L${x(0).toFixed(1)},${baseline.toFixed(1)} Z`
+  const tickValues = Array.from({ length: 5 }, (_, index) => minY + (range * index) / 4)
 
   const contentFor = (point: MonthPoint): TooltipContent => {
     const monthRate = point.income > 0 ? ((point.income - point.expense) / point.income) * 100 : undefined
@@ -225,31 +245,50 @@ export function SavingsRateChart({ movements, now, onRegister }: SavingsRateChar
         <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Ingresos acumulados frente a ahorro acumulado" preserveAspectRatio="none">
           <defs>
             <linearGradient id="savings-fill" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor={GREEN} stopOpacity="0.32" />
+              <stop offset="0%" stopColor={GREEN} stopOpacity="0.34" />
+              <stop offset="62%" stopColor={GREEN} stopOpacity="0.1" />
               <stop offset="100%" stopColor={GREEN} stopOpacity="0" />
             </linearGradient>
+            <linearGradient id="savings-stroke" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0%" stopColor="#3f9d78" />
+              <stop offset="100%" stopColor="#82d9ab" />
+            </linearGradient>
+            <linearGradient id="income-stroke" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0%" stopColor="#9aaec6" />
+              <stop offset="100%" stopColor="#5f83b0" />
+            </linearGradient>
           </defs>
-          {[0, 0.25, 0.5, 0.75, 1].map((fraction) => (
-            <line key={fraction} className="savings-grid" x1={PAD.left} x2={W - PAD.right} y1={PAD.top + fraction * (H - PAD.top - PAD.bottom)} y2={PAD.top + fraction * (H - PAD.top - PAD.bottom)} />
+          {tickValues.map((value) => (
+            <g key={`tick-${value.toFixed(2)}`}>
+              <line className="savings-grid" x1={PAD.left} x2={W - PAD.right} y1={y(value)} y2={y(value)} />
+              <text className="savings-y" x={PAD.left - 12} y={y(value) + 3.5} textAnchor="end">${compact(value)}</text>
+            </g>
           ))}
           {minY < 0 && <line className="savings-zero" x1={PAD.left} x2={W - PAD.right} y1={y(0)} y2={y(0)} />}
           <path d={savingsArea} fill="url(#savings-fill)" />
-          <path d={line((point) => point.cumIncome)} className="savings-line income" stroke={SLATE} />
-          <path d={savingsLine} className="savings-line saved" stroke={GREEN} />
+          <path d={incomeLine} className="savings-line income" stroke="url(#income-stroke)" />
+          <path d={savingsLine} className="savings-line saved-glow" stroke="url(#savings-stroke)" />
+          <path d={savingsLine} className="savings-line saved" stroke="url(#savings-stroke)" />
+
+          {series.map((point, index) => (
+            <g key={`dot-${point.key}`}>
+              <circle className="savings-dot income" cx={x(index)} cy={y(point.cumIncome)} r="3" />
+              <circle className="savings-dot saved" cx={x(index)} cy={y(point.cumSavings)} r="3.6" />
+            </g>
+          ))}
 
           {peakVisible && <>
-            <line className="peak-guide" x1={peakX} x2={peakX} y1={y(peak.cumSavings)} y2={H - PAD.bottom} stroke={GOLD} />
-            <circle className="peak-pulse" cx={peakX} cy={y(peak.cumSavings)} r="9" fill={GOLD} />
-            <circle cx={peakX} cy={y(peak.cumSavings)} r="5" fill="#fff" stroke={GOLD} strokeWidth="2.5" />
-            <g transform={`translate(${peakX}, ${Math.max(y(peak.cumSavings) - 14, 14)})`}>
-              <text className="peak-label" textAnchor={labelAnchor}>▲ MÁXIMO · {compact(peak.cumSavings)}</text>
+            <line className="peak-guide" x1={peakX} x2={peakX} y1={y(peak.cumSavings)} y2={baseline} stroke={GOLD} />
+            <circle className="peak-pulse" cx={peakX} cy={y(peak.cumSavings)} r="10" fill={GOLD} />
+            <circle cx={peakX} cy={y(peak.cumSavings)} r="5.5" fill="#fff" stroke={GOLD} strokeWidth="2.5" />
+            <g transform={`translate(${peakX}, ${Math.max(y(peak.cumSavings) - 16, 16)})`}>
+              <text className="peak-label" textAnchor={labelAnchor}>▲ MÁXIMO · ${compact(peak.cumSavings)}</text>
             </g>
           </>}
           {nowVisible && <>
-            <line className="now-guide" x1={x(nowIndex - start)} x2={x(nowIndex - start)} y1={PAD.top} y2={H - PAD.bottom} />
-            <text className="now-label" x={x(nowIndex - start)} y={PAD.top - 8} textAnchor="middle">HOY</text>
-            <circle cx={x(nowIndex - start)} cy={y(last.cumIncome)} r="3.5" fill={SLATE} />
-            <circle cx={x(nowIndex - start)} cy={y(last.cumSavings)} r="3.5" fill={GREEN} />
+            <line className="now-guide" x1={x(nowIndex - start)} x2={x(nowIndex - start)} y1={PAD.top} y2={baseline} />
+            <text className="now-label" x={x(nowIndex - start)} y={PAD.top - 10} textAnchor="middle">HOY</text>
+            <circle className="now-halo" cx={x(nowIndex - start)} cy={y(last.cumSavings)} r="7.5" />
           </>}
 
           {series.map((point, index) => (
@@ -288,9 +327,9 @@ export function SavingsRateChart({ movements, now, onRegister }: SavingsRateChar
       </div>
 
       <div className="chart-legend savings-legend">
-        <span><i style={{ background: SLATE }} /> Lo que ganas (acumulado)</span>
-        <span><i style={{ background: GREEN }} /> Lo que ahorras (acumulado)</span>
-        <span><i style={{ background: GOLD }} /> Pico histórico</span>
+        <span><i style={{ background: 'linear-gradient(90deg, #9aaec6, #5f83b0)' }} /> Lo que ganas (acumulado)</span>
+        <span><i style={{ background: 'linear-gradient(90deg, #3f9d78, #82d9ab)' }} /> Lo que ahorras (acumulado)</span>
+        <span><i className="legend-dot" style={{ background: GOLD }} /> Pico histórico</span>
       </div>
     </div>
   )

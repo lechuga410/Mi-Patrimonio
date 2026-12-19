@@ -1387,6 +1387,36 @@
 }
 
 .savings-grid { stroke: rgba(125, 143, 166, .16); }
-.savings-axis { font-size: 11px; }
+.savings-axis { font-size: 11.5px; font-weight: 600; fill: #66788e; }
 .peak-label { font-size: 11.5px; }
 .now-label { font-size: 10.5px; letter-spacing: .12em; }
+
+
+/* ===== Gráfico de Tasa de ahorro: acabado profesional (dos líneas) ===== */
+.savings-grid { stroke: #e4ebf3; stroke-width: 1; stroke-dasharray: none; }
+.savings-y { font-size: 11px; font-weight: 600; fill: #6f8299; font-variant-numeric: tabular-nums; }
+
+.savings-line { stroke-width: 3; }
+.savings-line.income { stroke-width: 2.2; stroke-dasharray: none; opacity: 0.9; }
+.savings-line.saved-glow { stroke-width: 10; opacity: 0.12; }
+.savings-line.saved { stroke-width: 3; }
+
+.savings-dot { fill: #fff; }
+.savings-dot.income { stroke: #7b93b3; stroke-width: 1.8; }
+.savings-dot.saved { stroke: #3f9d78; stroke-width: 2; }
+
+.now-halo { fill: none; stroke: #54aa85; stroke-width: 1.6; opacity: 0.5; }
+.now-guide { stroke: #b9c7d8; stroke-width: 1.2; stroke-dasharray: 4 5; }
+.now-label { font-size: 10px; font-weight: 800; letter-spacing: 0.14em; fill: #6f8299; }
+
+.savings-legend span {
+  padding: 5px 11px;
+  border: 1px solid #e3eaf3;
+  border-radius: 999px;
+  background: #fff;
+  color: #5b6c80;
+  font-size: 10.5px;
+}
+
+.savings-legend i { width: 16px; height: 4px; border-radius: 999px; }
+.savings-legend i.legend-dot { width: 8px; height: 8px; }
