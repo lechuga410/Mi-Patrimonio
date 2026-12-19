@@ -216,10 +216,11 @@ export function DashboardView({
               <small>Fijada el {new Intl.DateTimeFormat('es-CO', { day: '2-digit', month: 'short', year: 'numeric' }).format(new Date(activePatrimonialGoal.createdAt))}</small>
             </div>
             <div className="goal-result">
-              <span>{goalGap ? 'TE FALTAN' : 'HITO ALCANZADO'}</span>
+              <span>{goalGap ? 'Te faltan' : 'Hito alcanzado'}</span>
               <strong>{formatCurrency(goalGap)}</strong>
               <div className="goal-progress" role="img" aria-label={`Avance ${goalPercent} por ciento de la meta`}><span style={{ width: `${goalPercent}%` }} /></div>
-              <small>{goalPercent}% completado · patrimonio actual {formatCurrency(summary.totalPatrimonio)}</small>
+              <span className="goal-percent">{goalPercent}% completado</span>
+              <small>{goalGap ? 'Al llegar, guardaremos permanentemente la fecha y la hora.' : 'Guardando el momento en tu historial…'}</small>
             </div>
           </>
         ) : (

@@ -1121,11 +1121,11 @@
    llena queda con escalas x/y iguales: el camino no se estira y el avión apunta
    en la dirección real de la ruta. */
 .roadmap-map {
-  width: min(100%, 780px);
+  width: 100%;
   min-height: 0;
-  aspect-ratio: 360 / 190;
-  margin-left: auto;
-  margin-right: auto;
+  aspect-ratio: 1400 / 170;
+  margin: 0 0 12px;
+  background: linear-gradient(180deg, #f8fbff, #eef5fc 58%, #e9f1f9);
 }
 
 .roadmap-map > svg { max-width: none; margin: 0; }
@@ -1134,15 +1134,146 @@
 .roadmap-panel .roadmap-active-meta strong { font-size: 10px; }
 
 
-/* Ruta a tu meta: en ultra-wide el mapa a la izquierda y la información al lado */
-@media (min-width: 1500px) {
-  .roadmap-panel {
-    grid-template-columns: minmax(0, 820px) minmax(220px, 1fr);
-    align-items: center;
-    column-gap: 34px;
-  }
-  .roadmap-panel .section-heading { grid-column: 1 / -1; }
-  .roadmap-panel .roadmap-map { grid-column: 1; margin: 0; }
-  .roadmap-panel .roadmap-active-meta,
-  .roadmap-panel .roadmap-history { grid-column: 2; margin-top: 0; }
+
+/* ===== Ruta a tu meta: mapa ancho, cielo, terreno y avión sobre la ruta ===== */
+.roadmap-map::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 93% 24%, #ffe9b8 0 2%, #ffe9b855 2.2%, transparent 4.2%),
+    radial-gradient(ellipse at 16% 22%, #ffffffc4 0 9%, transparent 10%),
+    radial-gradient(ellipse at 58% 14%, #ffffffa8 0 6.5%, transparent 7.5%),
+    radial-gradient(ellipse at 34% 34%, #ffffff85 0 4.5%, transparent 5.5%);
+}
+
+.roadmap-route-base {
+  stroke: #cfdeee;
+  stroke-width: 3.4;
+  stroke-dasharray: 1.6 2.6;
+}
+
+.roadmap-route-progress {
+  stroke: url(#roadmap-progress);
+  stroke-width: 4.6;
+  filter: drop-shadow(0 2px 4px #2f6fc433);
+}
+
+.roadmap-landmark {
+  fill: #fff;
+  stroke: #8fadcc;
+  stroke-width: 2.8;
+}
+
+.roadmap-flag-mark line { stroke: #b8892f; stroke-width: 3; stroke-linecap: round; }
+.roadmap-flag-mark path { fill: #f2cf74; stroke: #cf9f3c; stroke-width: 1.6; }
+.roadmap-flag-mark .roadmap-flag-base { fill: #fff; stroke: #b8892f; stroke-width: 2.6; }
+
+.roadmap-start {
+  left: 2.4%;
+  right: auto;
+  bottom: 7%;
+  max-width: none;
+  text-align: left;
+}
+
+.roadmap-target {
+  top: 6%;
+  right: 2.4%;
+  max-width: none;
+  text-align: right;
+}
+
+.roadmap-start strong,
+.roadmap-target strong { font-size: 14px; white-space: normal; overflow: visible; text-overflow: clip; }
+
+.roadmap-start span,
+.roadmap-target span { color: #7d8ea3; }
+
+.roadmap-plane { animation: roadmap-bob 3.2s ease-in-out infinite; }
+
+@keyframes roadmap-bob {
+  0%, 100% { transform: translate(-50%, -50%); }
+  50% { transform: translate(-50%, calc(-50% - 3px)); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .roadmap-plane { animation: none; }
+}
+
+.roadmap-plane-icon {
+  width: 42px;
+  height: 42px;
+  filter: drop-shadow(0 4px 8px #173b3240);
+}
+
+.roadmap-plane .roadmap-progress-label {
+  top: -14px;
+  right: -16px;
+  width: 38px;
+  height: 38px;
+  font-size: 10px;
+  border-color: #cddff1;
+}
+
+/* ===== Meta patrimonial: tratamiento limpio (sin tarjetas pesadas) ===== */
+.goal-active,
+.goal-result {
+  display: grid;
+  gap: 7px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.goal-active > span,
+.goal-result > span {
+  color: #7d8ea3;
+  font-size: 9px;
+  font-weight: 750;
+  letter-spacing: 0.12em;
+}
+
+.goal-active > strong,
+.goal-result > strong {
+  color: #294568;
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: clamp(26px, 2.1vw, 40px);
+  font-weight: 500;
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+}
+
+.goal-active > small,
+.goal-result > small { color: #7d8b9e; font-size: 11px; }
+
+.goal-result .goal-progress {
+  height: 8px;
+  overflow: hidden;
+  border: 0;
+  border-radius: 999px;
+  background: #dfe8f3;
+}
+
+.goal-result .goal-progress span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #4c7eb8, #6ea2dd);
+}
+
+.goal-result .goal-percent {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  width: fit-content;
+  padding: 4px 10px;
+  border-radius: 999px;
+  color: #3267a7;
+  background: #e8f0fa;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
 }
