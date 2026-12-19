@@ -31,6 +31,7 @@ interface DashboardViewProps {
   goalTarget: string
   setGoalTarget: (value: string) => void
   addPatrimonialGoal: (event: FormEvent<HTMLFormElement>) => void
+  onDeleteGoal: (goalId: string) => void
   hasData: boolean
   hasCashflow: boolean
   period: number
@@ -57,6 +58,7 @@ export function DashboardView({
   goalTarget,
   setGoalTarget,
   addPatrimonialGoal,
+  onDeleteGoal,
   hasData,
   hasCashflow,
   period,
@@ -214,6 +216,7 @@ export function DashboardView({
               <span>SIGUIENTE HITO</span>
               <strong>{formatCurrency(activePatrimonialGoal.targetAmount)}</strong>
               <small>Fijada el {new Intl.DateTimeFormat('es-CO', { day: '2-digit', month: 'short', year: 'numeric' }).format(new Date(activePatrimonialGoal.createdAt))}</small>
+              <button type="button" className="goal-delete" onClick={() => onDeleteGoal(activePatrimonialGoal.id)}>Eliminar meta</button>
             </div>
             <div className="goal-result">
               <span>{goalGap ? 'Te faltan' : 'Hito alcanzado'}</span>
@@ -243,7 +246,7 @@ export function DashboardView({
             <div className="empty-allocation"><span className="allocation-ring">＋</span><p>La distribución aparecerá cuando registres ingresos y les asignes una actividad.</p><button className="inline-link" type="button" onClick={() => navigateTo('movements')}>Registrar un ingreso <span>→</span></button></div>
           )}
         </article>
-        <PatrimonialGoalsRoadmap goals={patrimonialGoals} currentTotal={summary.totalPatrimonio} />
+        <PatrimonialGoalsRoadmap goals={patrimonialGoals} currentTotal={summary.totalPatrimonio} onDeleteGoal={onDeleteGoal} />
       </section>
 
       <section className="panel savings-panel">

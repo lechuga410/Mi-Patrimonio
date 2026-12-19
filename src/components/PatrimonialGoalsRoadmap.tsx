@@ -4,6 +4,7 @@ import type { PatrimonialGoal } from '../lib/patrimonialGoals'
 interface PatrimonialGoalsRoadmapProps {
   goals: PatrimonialGoal[]
   currentTotal: number
+  onDeleteGoal?: (goalId: string) => void
 }
 
 // El viewBox replica la proporción del contenedor (CSS: aspect-ratio 1400/170),
@@ -30,7 +31,7 @@ interface RoutePoint {
   y: number
 }
 
-export function PatrimonialGoalsRoadmap({ goals, currentTotal }: PatrimonialGoalsRoadmapProps) {
+export function PatrimonialGoalsRoadmap({ goals, currentTotal, onDeleteGoal }: PatrimonialGoalsRoadmapProps) {
   const activeGoal = goals.find((goal) => !goal.achievedAt)
   const achievedGoals = goals.filter((goal) => goal.achievedAt).reverse()
   const progress = activeGoal ? Math.min((currentTotal / activeGoal.targetAmount) * 100, 100) : 0
@@ -151,6 +152,14 @@ export function PatrimonialGoalsRoadmap({ goals, currentTotal }: PatrimonialGoal
               <li key={goal.id}>
                 <span className="roadmap-history-check">✓</span>
                 <span><strong>{formatCurrency(goal.targetAmount)}</strong><small>Alcanzada el {formatAchievedDate(goal.achievedAt ?? goal.createdAt)}</small></span>
+                {onDeleteGoal && (
+                  <button
+                    type="button"
+                    className="roadmap-history-remove"
+                    onClick={() => onDeleteGoal(goal.id)}
+                    aria-label={`Eliminar el hito de ${formatCurrency(goal.targetAmount)}`}
+                  >✕</button>
+                )}
               </li>
             ))}
           </ol>

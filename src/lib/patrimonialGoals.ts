@@ -44,3 +44,9 @@ export function completeReachedGoals(goals: PatrimonialGoal[], totalPatrimonio: 
       : goal,
   )
 }
+
+// Permite deshacer una meta mal escrita. Devuelve la MISMA referencia si no hay nada que quitar.
+export function removePatrimonialGoal(goals: PatrimonialGoal[], goalId: string): PatrimonialGoal[] {
+  if (!goals.some((goal) => goal.id === goalId)) return goals
+  return goals.filter((goal) => goal.id !== goalId)
+}

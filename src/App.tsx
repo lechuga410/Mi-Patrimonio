@@ -27,6 +27,7 @@ import {
   completeReachedGoals,
   createPatrimonialGoal,
   loadPatrimonialGoals,
+  removePatrimonialGoal,
   PATRIMONIAL_GOALS_STORAGE_KEY,
 } from './lib/patrimonialGoals'
 import type { PatrimonialGoal } from './lib/patrimonialGoals'
@@ -348,6 +349,22 @@ function App() {
     }
   }
 
+  const deletePatrimonialGoal = (goalId: string) => {
+    const goal = patrimonialGoals.find((item) => item.id === goalId)
+    if (!goal) return
+    if (!window.confirm(`¿Eliminar la meta de ${formatPreciseCurrency(goal.targetAmount)}? Esta acción no se puede deshacer.`)) return
+    const nextGoals = removePatrimonialGoal(patrimonialGoals, goalId)
+    if (nextGoals === patrimonialGoals) return
+    try {
+      localStorage.setItem(PATRIMONIAL_GOALS_STORAGE_KEY, JSON.stringify(nextGoals))
+      setPatrimonialGoals(nextGoals)
+      setFormMessage('Meta eliminada. Puedes fijar una nueva cuando quieras.')
+    } catch (error) {
+      console.error('No se pudo eliminar la meta patrimonial.', error)
+      setFormMessage('No se pudo eliminar la meta en este navegador. Tus cuentas y movimientos no se modificaron.')
+    }
+  }
+
   const saveVerifiedBalance = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     if (!selectedInvestmentRecord) return
@@ -629,6 +646,7 @@ function App() {
             goalTarget={goalTarget}
             setGoalTarget={setGoalTarget}
             addPatrimonialGoal={addPatrimonialGoal}
+            onDeleteGoal={deletePatrimonialGoal}
             hasData={hasData}
             hasCashflow={hasCashflow}
             period={period}
