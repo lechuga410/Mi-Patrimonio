@@ -1,6 +1,7 @@
 import type { Investment, Movement } from '../types'
 import { growBalance, hasAnyYield, rateAt } from './yieldRates'
-import { isInvestmentFlow, signedFlowAmount } from './investmentFlows'
+import { isInvestmentFlow, signedFlowAmount } from './investmentFlows'
+import { calculateInvestmentPerformance } from './investmentPerformance'
 
 export const DAILY_INTEREST_STORAGE_KEY = 'rastreo-patrimonial-daily-interest-v1'
 
@@ -342,63 +343,16 @@ export function appendDailyInterestSnapshots(
   )
 }
 
-export function estimateInvestmentBalanceNow(
-  investment: Investment,
-  movements: Movement[],
-  snapshots: DailyInterestSnapshot[],
-  now = new Date(),
-): number {
-  const contributions = movements
-    .filter((movement) => isInvestmentFlow(movement, investment))
-    .map((movement) => ({ timestamp: localTimestamp(movement.date, movement.time), amount: signedFlowAmount(movement) }))
-    .sort((left, right) => left.timestamp - right.timestamp)
-  const lastSnapshot = snapshots
-    .filter((snapshot) => snapshot.investmentId === investment.id)
-    .sort((left, right) => left.date.localeCompare(right.date))
-    .at(-1)
-  let balance: number
-  let anchorTimestamp: number
-
-  if (lastSnapshot) {
-    balance = lastSnapshot.closingBalance
-    anchorTimestamp = endOfLocalDay(new Date(`${lastSnapshot.date}T12:00:00`))
-  } else if (
-    typeof investment.verifiedBalance === 'number'
-    && Number.isFinite(investment.verifiedBalance)
-    && investment.verifiedBalance >= 0
-    && investment.verifiedAt
-    && Number.isFinite(new Date(investment.verifiedAt).getTime())
-  ) {
-    balance = investment.verifiedBalance
-    anchorTimestamp = new Date(investment.verifiedAt).getTime()
-  } else {
-    const totalContributions = contributions.reduce((sum, movement) => sum + movement.amount, 0)
-    balance = Math.max(investment.value - totalContributions, 0)
-    anchorTimestamp = localTimestamp(investment.date, investment.openingTime)
-  }
-
-  const verifiedAt = investment.verifiedAt ? new Date(investment.verifiedAt).getTime() : Number.NaN
-  const hasNewerConfirmation = typeof investment.verifiedBalance === 'number'
-    && Number.isFinite(investment.verifiedBalance)
-    && investment.verifiedBalance >= 0
-    && Number.isFinite(verifiedAt)
-    && verifiedAt > anchorTimestamp
-
-  if (hasNewerConfirmation && typeof investment.verifiedBalance === 'number') {
-    balance = investment.verifiedBalance
-    anchorTimestamp = verifiedAt
-    if (verifiedAt > now.getTime()) return balance
-  }
-
-  return accrueInterval(
-    balance,
-    anchorTimestamp,
-    now.getTime(),
-    investment,
-    contributions.filter((movement) => movement.timestamp > anchorTimestamp && movement.timestamp <= now.getTime()),
-  ).balance
-}
-
+export function estimateInvestmentBalanceNow(
+  investment: Investment,
+  movements: Movement[],
+  _snapshots: DailyInterestSnapshot[],
+  now = new Date(),
+): number {
+  // Fuente única de saldo: la misma que usa el detalle y el dashboard.
+  return calculateInvestmentPerformance(investment, movements, now).currentValue
+}
+
 export function buildDailyInterestProjection(
   balance: number,
   annualYield: number,
