@@ -14,7 +14,7 @@ import { MovementsView } from './sections/MovementsView'
 import { withYieldChange } from './lib/yieldRates'
 import { parseCopAmount } from './lib/currencyInput'
 import { calculateInvestmentHistory, calculateInvestmentPerformance } from './lib/investmentPerformance'
-import { affectsInvestment, resolveIncomeAccountId, signedFlowAmount, WITHDRAWAL_CATEGORY, WITHDRAWAL_RECEIVED_CATEGORY } from './lib/investmentFlows'
+import { affectsInvestment, DEPOSIT_OUTFLOW_CATEGORY, resolveIncomeAccountId, signedFlowAmount, WITHDRAWAL_CATEGORY, WITHDRAWAL_RECEIVED_CATEGORY } from './lib/investmentFlows'
 import {
   appendDailyInterestSnapshots,
   buildDailyInterestProjection,
@@ -47,7 +47,7 @@ import type { Investment, Movement } from './types'
 import { formatLocalDate, formatLocalDateTime, dateBeforeMonths, formatPreciseCurrency } from './lib/format'
 import { MIN_CHART_SPAN_MS, horizonStart, dailyInterestRangeFor, type ChartHorizon, type DailyInterestHorizon } from './lib/chartRanges'
 import { loadCollection, investmentExamples, movementExamples } from './lib/collections'
-import { applyValueDeltas, withWithdrawalReceipt, resolveAvailableAccount } from './lib/investmentOps'
+import { applyValueDeltas, movementsToDelete, withDepositSource, withWithdrawalReceipt, resolveAvailableAccount } from './lib/investmentOps'
 import { sections } from './lib/sections'
 import { type SectionId, type AppRoute } from './lib/navigation'
 import './styles/index.css'
@@ -112,6 +112,7 @@ function App() {
     direction: 'income' as Movement['direction'],
     investmentId: '',
     destinationInvestmentId: '',
+    sourceInvestmentId: '',
     date: formatLocalDate(now),
     time: '',
   }))
@@ -423,13 +424,7 @@ function App() {
 
   const deleteMovement = (movement: Movement) => {
     if (!window.confirm(`¿Eliminar el movimiento "${movement.title}"? Esta acción no se puede deshacer.`)) return
-    const isWithdrawalPair = (item: Movement) =>
-      item.direction === 'withdrawal' || item.category === WITHDRAWAL_RECEIVED_CATEGORY
-    const removed = movements.filter((item) =>
-      item.id === movement.id
-      || (isWithdrawalPair(movement) && isWithdrawalPair(item)
-        && (item.id === movement.relatedMovementId || item.relatedMovementId === movement.id)),
-    )
+    const removed = movementsToDelete(movements, movement)
     const removedIds = new Set(removed.map((item) => item.id))
     if (!persistMovements(movements
       .filter((item) => !removedIds.has(item.id))
@@ -522,7 +517,9 @@ function App() {
     })
     const resolvedNew = resolveAvailableAccount(investments, isWithdrawal
       ? withWithdrawalReceipt(movement, movementForm.destinationInvestmentId || undefined)
-      : [movement])
+      : movementForm.direction === 'transfer'
+        ? withDepositSource(movement, movementForm.sourceInvestmentId || undefined)
+        : [movement])
     const created = resolvedNew.movements
     const deltas = new Map<string, number>()
     for (const item of created) {
@@ -532,7 +529,7 @@ function App() {
     }
     if ((deltas.size || resolvedNew.investments !== investments) && !persistInvestments(applyValueDeltas(resolvedNew.investments, deltas))) return
     if (!persistMovements([...created, ...movements])) return
-    setMovementForm({ title: '', amount: '', category: '', incomeActivity: 'Empleo', direction: 'income', investmentId: '', destinationInvestmentId: '', date: formatLocalDate(new Date()), time: '' })
+    setMovementForm({ title: '', amount: '', category: '', incomeActivity: 'Empleo', direction: 'income', investmentId: '', destinationInvestmentId: '', sourceInvestmentId: '', date: formatLocalDate(new Date()), time: '' })
     setFormMessage(isWithdrawal ? 'Retiro registrado y saldos actualizados.' : 'Movimiento registrado.')
   }
   const exportData = () => {
@@ -577,7 +574,9 @@ function App() {
       const base = relatedMovementId ? { ...movement, relatedMovementId } : movement
       return base.direction === 'withdrawal'
         ? withWithdrawalReceipt(base, transactions[index].destinationInvestmentId)
-        : [base]
+        : base.direction === 'transfer'
+          ? withDepositSource(base, transactions[index].sourceInvestmentId)
+          : [base]
     }))
     const importedWithRelations = resolvedImport.movements
     const deltas = new Map<string, number>()
@@ -590,7 +589,7 @@ function App() {
     if (!persistMovements([...importedWithRelations, ...movements])) return
     setIsImportOpen(false)
     const withdrawalCount = importedWithRelations.filter((movement) => movement.direction === 'withdrawal' && movement.investmentId).length
-    const assignedCount = importedWithRelations.filter((movement) => movement.investmentId && movement.direction !== 'withdrawal' && movement.category !== WITHDRAWAL_RECEIVED_CATEGORY).length
+    const assignedCount = importedWithRelations.filter((movement) => movement.investmentId && movement.direction !== 'withdrawal' && movement.category !== WITHDRAWAL_RECEIVED_CATEGORY && movement.category !== DEPOSIT_OUTFLOW_CATEGORY).length
     const unassigned = importedWithRelations.filter((movement) =>
       !movement.investmentId
       && (movement.direction === 'transfer' || movement.direction === 'expense'),

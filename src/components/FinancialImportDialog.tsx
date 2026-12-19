@@ -107,6 +107,10 @@ const ReviewRow = memo(function ReviewRow({ transaction, index, related, investm
         {transaction.direction === 'transfer' && (
           <>
             <AccountSelect label="Aporte a" value={transaction.investmentId} emptyLabel="No sumar a inversiones" accounts={investments} offerAvailable={!availableAccounts.length} onChange={(investmentId) => onChange(id, { investmentId })} />
+            <AccountSelect label="Sale de" value={transaction.sourceInvestmentId} emptyLabel="Dinero nuevo (no resta de cuentas)" accounts={availableAccounts} onChange={(sourceInvestmentId) => onChange(id, { sourceInvestmentId })} />
+            {transaction.sourceInvestmentId && (
+              <span className="review-hint">Mueve dinero tuyo: resta {formatCurrency(Number(transaction.amount))} de esa cuenta y lo suma al destino. El total no cambia.</span>
+            )}
             {!transaction.investmentId && (
               <span className="review-hint review-hint-warning">Sin cuenta asignada, este aporte no cambia ningún saldo. Elige la cuenta que lo recibe.</span>
             )}
@@ -223,6 +227,14 @@ export function FinancialImportDialog({
               : isNuCajitaWithdrawal
                 ? investments.find((investment) => !isAvailableAccount(investment) && matchesNu(investment))
                 : undefined
+            // Un "agregaste a tu Cajita" mueve dinero que ya está en la cuenta: si existe la cuenta
+            // disponible se propone como origen (el usuario puede cambiarla en la revisión).
+            const availableAccount = investments.find(isAvailableAccount)
+            const sourceAccountId = transaction.direction === 'transfer'
+              && /\b(cajita|bolsillo)\b/i.test(transaction.title)
+              && availableAccount
+              ? availableAccount.id
+              : undefined
             const destination = isNuCajitaWithdrawal
               ? availableAccounts.find(matchesNu) ?? availableAccounts[0]
               : undefined
@@ -230,6 +242,7 @@ export function FinancialImportDialog({
               ...transaction,
               investmentId: matchedInvestment?.id,
               destinationInvestmentId: destination?.id ?? (isNuCajitaWithdrawal ? AVAILABLE_ACCOUNT_ID : undefined),
+              sourceInvestmentId: sourceAccountId,
               duplicate,
               include: !duplicate,
             })

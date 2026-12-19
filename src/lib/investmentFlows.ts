@@ -1,6 +1,8 @@
 import type { Investment, Movement } from '../types'
 
 export const WITHDRAWAL_CATEGORY = 'Retiro de inversión'
+// Pata de salida de un aporte que sale de una cuenta propia: resta del origen SIN contar como gasto.
+export const DEPOSIT_OUTFLOW_CATEGORY = 'Salida hacia inversión'
 // Marcador: la cuenta "Dinero disponible" se crea al guardar si aún no existe.
 export const AVAILABLE_ACCOUNT_ID = '__available__'
 export const WITHDRAWAL_RECEIVED_CATEGORY = 'Retiro recibido'
@@ -11,7 +13,9 @@ export const isInvestmentFlow = (movement: Movement, investment: Pick<Investment
   && (movement.direction === 'transfer' || movement.direction === 'withdrawal' || movement.direction === 'expense' || movement.direction === 'income')
 
 export const signedFlowAmount = (movement: Movement) =>
-  movement.direction === 'withdrawal' || movement.direction === 'expense' ? -movement.amount : movement.amount
+  movement.category === DEPOSIT_OUTFLOW_CATEGORY || movement.direction === 'withdrawal' || movement.direction === 'expense'
+    ? -movement.amount
+    : movement.amount
 
 export const affectsInvestment = (movement: Pick<Movement, 'direction' | 'investmentId'>) =>
   Boolean(movement.investmentId)

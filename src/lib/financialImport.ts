@@ -18,6 +18,8 @@ export interface ImportedTransaction {
   annualYield: string
   investmentId?: string
   destinationInvestmentId?: string
+  // Cuenta PROPIA de la que sale un aporte (si el dinero ya estaba dentro del patrimonio).
+  sourceInvestmentId?: string
   relatedTransactionId?: string
   confidence: ImportConfidence
   sourceFile: string
