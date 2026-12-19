@@ -7,6 +7,8 @@ import { InvestmentsShowcase } from './components/InvestmentsShowcase'
 import { Sidebar } from './sections/Sidebar'
 import { DashboardView } from './sections/DashboardView'
 import { InvestmentDetailView } from './sections/InvestmentDetailView'
+import { NewInvestmentView } from './sections/NewInvestmentView'
+import { MovementsView } from './sections/MovementsView'
 import { withYieldChange } from './lib/yieldRates'
 import { parseCopAmount } from './lib/currencyInput'
 import { calculateInvestmentHistory, calculateInvestmentPerformance, withCurrentInvestmentPerformance } from './lib/investmentPerformance'
@@ -37,7 +39,7 @@ import {
   STORAGE_KEY,
 } from './lib/finance'
 import type { Investment, Movement } from './types'
-import { formatCurrency, formatDate, formatLocalDate, formatLocalDateTime, dateBeforeMonths, dateBeforeDays, formatPreciseCurrency } from './lib/format'
+import { formatLocalDate, formatLocalDateTime, dateBeforeMonths, dateBeforeDays, formatPreciseCurrency } from './lib/format'
 import { MIN_CHART_SPAN_MS, horizonStart, type ChartHorizon, type DailyInterestHorizon } from './lib/chartRanges'
 import { loadCollection, investmentExamples, movementExamples } from './lib/collections'
 import { applyValueDeltas, withWithdrawalReceipt, resolveAvailableAccount } from './lib/investmentOps'
@@ -693,87 +695,29 @@ function App() {
           <button type="button" className="button button-primary" onClick={() => navigateTo('investments')}>Volver a inversiones <span>→</span></button>
         </section>}
 
-        {activeSection === 'new-investment' && <section className="content-grid section-view registration-view">
-          <article className="panel form-panel">
-            <div className="section-heading">
-              <div><span className="section-kicker">NUEVA INVERSIÓN</span><h2>Registrar inversión</h2><p className="registration-intro">Añade una cuenta o inversión para incluirla en tu portafolio activo.</p></div>
-              <span className="form-plus">＋</span>
-            </div>
-            <div className="telemetry-note">
-              <span aria-hidden="true">◷</span>
-              <p>El seguimiento comienza en <strong>$0</strong>. El saldo se actualizará al importar y asignar los movimientos de esta inversión.</p>
-            </div>
-            <form className="data-form" onSubmit={addInvestment}>
-              <label>Nombre<input required value={investmentForm.name} onChange={(event) => setInvestmentForm({ ...investmentForm, name: event.target.value })} placeholder="Ej. Cuenta de ahorros" /></label>
-              <label>Entidad<input value={investmentForm.institution} onChange={(event) => setInvestmentForm({ ...investmentForm, institution: event.target.value })} placeholder="Banco o plataforma" /></label>
-              <div className="form-row">
-                <label>Tipo<select value={investmentForm.type} onChange={(event) => setInvestmentForm({ ...investmentForm, type: event.target.value })}><option>Inversión</option><option>Ahorro</option><option>Otro</option></select></label>
-                <label>Estado<select value={investmentForm.status} onChange={(event) => setInvestmentForm({ ...investmentForm, status: event.target.value as Investment['status'] })}><option value="real">Dato real</option><option value="estimado">Estimado</option></select></label>
-              </div>
-              <label>Rendimiento anual estimado <span className="label-optional">(opcional)</span><div className="input-suffix"><input type="number" min="0" step="0.1" value={investmentForm.annualYield} onChange={(event) => setInvestmentForm({ ...investmentForm, annualYield: event.target.value })} placeholder="0" /><span>%</span></div></label>
-              <div className="form-row">
-                <label>Fecha de apertura<input required type="date" value={investmentForm.date} onChange={(event) => setInvestmentForm({ ...investmentForm, date: event.target.value })} /></label>
-                <label>Hora de apertura<input required type="time" value={investmentForm.openingTime} onChange={(event) => setInvestmentForm({ ...investmentForm, openingTime: event.target.value })} /></label>
-              </div>
-              <button className="button button-primary" type="submit">Agregar cuenta <span>→</span></button>
-            </form>
-          </article>
-        </section>}
+        {activeSection === 'new-investment' && (
+          <NewInvestmentView
+            investmentForm={investmentForm}
+            setInvestmentForm={setInvestmentForm}
+            addInvestment={addInvestment}
+          />
+        )}
 
-        {activeSection === 'movements' && <section className="content-grid movement-grid section-view">
-          <article className="panel form-panel">
-            <div className="section-heading"><div><span className="section-kicker">FLUJO DE CAJA</span><h2>Registrar movimiento</h2></div><span className="form-plus">↕</span></div>
-            <form className="data-form" onSubmit={addMovement}>
-              <label>Descripción<input required value={movementForm.title} onChange={(event) => setMovementForm({ ...movementForm, title: event.target.value })} placeholder={movementForm.direction === 'income' ? 'Ej. Nómina de septiembre' : 'Ej. Pago de servicios'} /></label>
-              <div className="form-row">
-                <label>Monto<input required inputMode="decimal" pattern="[0-9.,\s$]*" title="Ej. 3.209,78" value={movementForm.amount} onChange={(event) => setMovementForm({ ...movementForm, amount: event.target.value })} placeholder="0" /></label>
-                <label>Tipo<select value={movementForm.direction} onChange={(event) => setMovementForm({ ...movementForm, direction: event.target.value as Movement['direction'], investmentId: '', destinationInvestmentId: '' })}><option value="income">Ingreso</option><option value="expense">Gasto</option>                <option value="transfer">Transferencia</option><option value="withdrawal">Retiro de inversión</option></select></label>
-              </div>
-                              {movementForm.direction === 'withdrawal' && <div className="form-row">
-                                <label>Retirar de<select required value={movementForm.investmentId} onChange={(event) => setMovementForm({ ...movementForm, investmentId: event.target.value })}><option value="">Selecciona una inversión</option>{currentInvestments.filter((investment) => investment.type !== 'Disponible').map((investment) => <option key={investment.id} value={investment.id}>{investment.name} · {formatCurrency(investment.value)}</option>)}</select></label>
-                                <label>Llega a<select value={movementForm.destinationInvestmentId} onChange={(event) => setMovementForm({ ...movementForm, destinationInvestmentId: event.target.value })}><option value="">No sumar a dinero disponible</option>{!currentInvestments.some((investment) => investment.type === 'Disponible') && <option value={AVAILABLE_ACCOUNT_ID}>Dinero disponible (cuenta de ahorros) · nueva</option>}{currentInvestments.filter((investment) => investment.type === 'Disponible').map((investment) => <option key={investment.id} value={investment.id}>{investment.name} · {formatCurrency(investment.value)}</option>)}</select></label>
-                              </div>}
-                              {movementForm.direction === 'expense' && <label>Pagado desde (opcional)<select value={movementForm.investmentId} onChange={(event) => setMovementForm({ ...movementForm, investmentId: event.target.value })}><option value="">No descontar de cuentas</option>{!currentInvestments.some((investment) => investment.type === 'Disponible') && <option value={AVAILABLE_ACCOUNT_ID}>Dinero disponible (cuenta de ahorros) · nueva</option>}{currentInvestments.map((investment) => <option key={investment.id} value={investment.id}>{investment.name} · {formatCurrency(investment.value)}</option>)}</select></label>}
-                              {movementForm.direction === 'transfer' && <label>Aporte a (opcional)<select value={movementForm.investmentId} onChange={(event) => setMovementForm({ ...movementForm, investmentId: event.target.value })}><option value="">No sumar a inversiones</option>{currentInvestments.map((investment) => <option key={investment.id} value={investment.id}>{investment.name} · {formatCurrency(investment.value)}</option>)}</select></label>}
-              {movementForm.direction === 'income' && <label>Llega a<select value={movementForm.investmentId} onChange={(event) => setMovementForm({ ...movementForm, investmentId: event.target.value })}><option value="">Dinero disponible (por defecto)</option><option value="none">No sumar a cuentas</option>{currentInvestments.filter((investment) => investment.type !== 'Disponible').map((investment) => <option key={investment.id} value={investment.id}>{investment.name} · {formatCurrency(investment.value)}</option>)}</select></label>}
-              {movementForm.direction === 'income' && <label>Actividad que genera el ingreso<input required value={movementForm.incomeActivity} onChange={(event) => setMovementForm({ ...movementForm, incomeActivity: event.target.value })} list="income-activities" placeholder="Ej. Empleo" /><datalist id="income-activities">{incomeActivities.map((activity) => <option key={activity} value={activity} />)}</datalist></label>}
-              <div className="form-row">
-                <label>Categoría<input value={movementForm.category} onChange={(event) => setMovementForm({ ...movementForm, category: event.target.value })} placeholder="Ej. Vivienda" /></label>
-                <label>Fecha<input required type="date" value={movementForm.date} onChange={(event) => setMovementForm({ ...movementForm, date: event.target.value })} /></label>
-                <label>Hora <span className="label-optional">(opcional)</span><input type="time" value={movementForm.time} onChange={(event) => setMovementForm({ ...movementForm, time: event.target.value })} /></label>
-              </div>
-              <button className="button button-primary" type="submit">Guardar movimiento <span>→</span></button>
-            </form>
-          </article>
-
-          <article className="panel list-panel" aria-label="Historial de movimientos">
-            <div className="section-heading">
-              <div><span className="section-kicker">ACTIVIDAD</span><h2>Movimientos</h2></div>
-              <div className="filter-switch">
-                {(['all', 'income', 'expense'] as const).map((filter) => <button key={filter} type="button" className={historyFilter === filter ? 'filter-option selected' : 'filter-option'} onClick={() => setHistoryFilter(filter)}>{filter === 'all' ? 'Todos' : filter === 'income' ? 'Ingresos' : 'Gastos'}</button>)}
-              </div>
-            </div>
-            {filteredMovements.length ? (
-              <div className="movement-list">
-                {filteredMovements.map((movement) => {
-                  const relatedMovement = movements.find((item) =>
-                    item.id === movement.relatedMovementId || item.relatedMovementId === movement.id,
-                  )
-                  return (
-                    <div className="movement-row" key={movement.id}>
-                      <span className={`movement-icon ${movement.direction}`}>{movement.direction === 'income' ? '↙' : movement.direction === 'expense' || movement.direction === 'withdrawal' ? '↗' : '↔'}</span>
-                      <div className="movement-details"><strong>{movement.title}</strong><span>{movement.category}{movement.direction === 'income' ? ` · Actividad: ${movement.incomeActivity?.trim() || 'Empleo'}` : ''} · {formatDate(movement.date)}{movement.time ? ` · ${movement.time}` : ''}{movement.account ? ` · ${movement.account}` : ''}{movement.investmentId ? ` · ${movement.direction === 'withdrawal' ? 'Retiro de' : movement.direction === 'expense' ? 'Pagado desde' : movement.category === WITHDRAWAL_RECEIVED_CATEGORY ? 'Recibido en' : 'Aporte a'} ${investments.find((item) => item.id === movement.investmentId)?.name ?? 'inversión'}` : ''}{relatedMovement ? ` · Vinculado con ${relatedMovement.title}` : ''}</span></div>
-                      <strong className={movement.direction === 'income' ? 'movement-income' : movement.direction === 'expense' ? 'movement-expense' : 'movement-transfer'}>{movement.direction === 'income' ? '+' : movement.direction === 'expense' ? '−' : movement.direction === 'withdrawal' ? '⇄' : '↔'}{formatCurrency(movement.amount)}</strong>
-                      <button type="button" className="delete-button" aria-label={`Eliminar movimiento ${movement.title}`} onClick={() => deleteMovement(movement)}>×</button>
-                    </div>
-                  )
-                })}
-              </div>
-            ) : (
-              <div className="empty-list"><span>02</span><div><strong>{movements.length ? 'No hay resultados' : 'Todavía no hay actividad'}</strong><p>{movements.length ? 'Prueba otro filtro.' : 'Tus ingresos y gastos registrados aparecerán en esta lista.'}</p></div></div>
-            )}
-          </article>
-        </section>}
+        {activeSection === 'movements' && (
+          <MovementsView
+            movementForm={movementForm}
+            setMovementForm={setMovementForm}
+            addMovement={addMovement}
+            deleteMovement={deleteMovement}
+            movements={movements}
+            investments={investments}
+            currentInvestments={currentInvestments}
+            filteredMovements={filteredMovements}
+            historyFilter={historyFilter}
+            setHistoryFilter={setHistoryFilter}
+            incomeActivities={incomeActivities}
+          />
+        )}
 
         <footer className="page-footer"><span>Rastreo Patrimonial</span><span>Datos guardados en este dispositivo · COP</span></footer>
       </main>
