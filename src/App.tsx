@@ -46,20 +46,14 @@ import {
   STORAGE_KEY,
 } from './lib/finance'
 import type { Investment, Movement } from './types'
+import { formatCurrency, formatDate, formatLocalDate, formatLocalDateTime, dateBeforeMonths, dateBeforeDays, formatPreciseCurrency, formatLiveCurrency, formatVerifiedAt } from './lib/format'
+import { HORIZON_OPTIONS, MIN_CHART_SPAN_MS, horizonStart, type ChartHorizon, type DailyInterestHorizon } from './lib/chartRanges'
+import { loadCollection, investmentExamples, movementExamples } from './lib/collections'
+import { applyValueDeltas, withWithdrawalReceipt, resolveAvailableAccount } from './lib/investmentOps'
+import { readRoute, type SectionId, type AppRoute } from './lib/navigation'
 import './styles/index.css'
 
 const colors = ['#2459a6', '#557fc1', '#6b78b9', '#3182ce', '#8296b2', '#3d668f']
-
-type SectionId = 'dashboard' | 'investments' | 'new-investment' | 'investment-detail' | 'movements' | 'projections'
-type ChartHorizon = '7d' | '1' | '3' | '6' | '12' | 'all' | 'custom'
-const HORIZON_OPTIONS = [['7d', '7 días'], ['1', '1 mes'], ['3', '3 meses'], ['6', '6 meses'], ['12', '12 meses'], ['all', 'Desde apertura'], ['custom', 'Personalizado']] as const
-const MIN_CHART_SPAN_MS = 60 * 60 * 1000
-type DailyInterestHorizon = 'daily' | '7' | '30' | '90' | '180' | '365' | 'custom'
-
-interface AppRoute {
-  section: SectionId
-  investmentId?: string
-}
 
 const sections: { id: SectionId; label: string; icon: 'grid' | 'wallet' | 'add' | 'arrows' | 'target' }[] = [
   { id: 'dashboard', label: 'Dashboard', icon: 'grid' },
@@ -81,167 +75,7 @@ function NavIcon({ name }: { name: (typeof sections)[number]['icon'] }) {
   return <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">{paths[name]}</svg>
 }
 
-const formatCurrency = (amount: number) =>
-  new Intl.NumberFormat('es-CO', {
-    style: 'currency',
-    currency: 'COP',
-    maximumFractionDigits: 2,
-  }).format(amount)
-
-const formatDate = (value: string) =>
-  new Intl.DateTimeFormat('es-CO', {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-    timeZone: 'UTC',
-  }).format(new Date(`${value}T00:00:00Z`))
-
-const formatLocalDate = (value: Date) => {
-  const year = value.getFullYear()
-  const month = String(value.getMonth() + 1).padStart(2, '0')
-  const day = String(value.getDate()).padStart(2, '0')
-  return `${year}-${month}-${day}`
-}
-
-const formatLocalDateTime = (value: Date) => {
-  const date = formatLocalDate(value)
-  const hours = String(value.getHours()).padStart(2, '0')
-  const minutes = String(value.getMinutes()).padStart(2, '0')
-  const seconds = String(value.getSeconds()).padStart(2, '0')
-  const milliseconds = String(value.getMilliseconds()).padStart(3, '0')
-  return `${date}T${hours}:${minutes}:${seconds}.${milliseconds}`
-}
-
-const dateBeforeMonths = (value: Date, months: number) => {
-  const targetDay = value.getDate()
-  const result = new Date(value)
-  result.setDate(1)
-  result.setMonth(result.getMonth() - months)
-  const finalDay = new Date(result.getFullYear(), result.getMonth() + 1, 0).getDate()
-  result.setDate(Math.min(targetDay, finalDay))
-  return result
-}
-
-const dateBeforeDays = (value: Date, days: number) =>
-  new Date(value.getFullYear(), value.getMonth(), value.getDate() - days)
-
-const horizonStart = (horizon: ChartHorizon, now: Date): number =>
-  horizon === '7d' ? now.getTime() - 7 * 24 * 60 * 60 * 1000 : horizon === 'all' ? 0 : dateBeforeMonths(now, Number(horizon)).getTime()
-
-const formatPreciseCurrency = (amount: number) =>
-  new Intl.NumberFormat('es-CO', {
-    style: 'currency',
-    currency: 'COP',
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  }).format(amount)
-
-const formatLiveCurrency = (amount: number) =>
-  new Intl.NumberFormat('es-CO', {
-    style: 'currency',
-    currency: 'COP',
-    minimumFractionDigits: 4,
-    maximumFractionDigits: 4,
-  }).format(amount)
-
-const formatVerifiedAt = (value: string) =>
-  new Intl.DateTimeFormat('es-CO', {
-    dateStyle: 'medium',
-    timeStyle: 'medium',
-    timeZone: 'America/Bogota',
-  }).format(new Date(value))
-
-const loadCollection = <T extends { id: string }>(key: string, exampleIds: string[]): T[] => {
-  try {
-    const stored = localStorage.getItem(key)
-    if (!stored) return []
-    const parsed: unknown = JSON.parse(stored)
-    if (!Array.isArray(parsed)) return []
-    return parsed.filter((item): item is T => Boolean(item && typeof item.id === 'string' && !exampleIds.includes(item.id)))
-  } catch (error) {
-    console.error(`No se pudieron leer los datos locales (${key}).`, error)
-    return []
-  }
-}
-
-const investmentExamples = ['nu-cajita', 'meta-ahorro', 'cuenta-banco']
-const movementExamples = ['mov-1', 'mov-2', 'mov-3', 'mov-4', 'mov-5', 'mov-6']
-
-function readRoute(): AppRoute {
-  const hash = window.location.hash.replace(/^#\/?/, '')
-  const investmentMatch = hash.match(/^investment\/(.+)$/)
-  if (investmentMatch) {
-    try {
-      return { section: 'investment-detail', investmentId: decodeURIComponent(investmentMatch[1]) }
-    } catch {
-      return { section: 'investments' }
-    }
-  }
-
-  const validSections: SectionId[] = ['dashboard', 'investments', 'new-investment', 'movements', 'projections']
-  return validSections.includes(hash as SectionId) ? { section: hash as SectionId } : { section: 'dashboard' }
-}
-
 const TICK_INTERVAL_MS = 1_000
-
-const applyValueDeltas = (investments: Investment[], deltas: Map<string, number>): Investment[] =>
-  investments.map((investment) => {
-    const delta = deltas.get(investment.id)
-    if (!delta) return investment
-    const value = Math.max(investment.value + delta, 0)
-    return {
-      ...investment,
-      value,
-      monthlyIncome: investment.type === 'Disponible' ? 0 : (value * (investment.annualYield / 100)) / 12,
-    }
-  })
-
-// Un retiro resta de la inversión origen y, si hay destino, suma ese mismo monto al dinero disponible.
-const withWithdrawalReceipt = (withdrawal: Movement, destinationInvestmentId?: string): Movement[] => {
-  if (!destinationInvestmentId) return [withdrawal]
-  const received = createMovement({
-    title: `Retiro recibido · ${withdrawal.title}`,
-    amount: withdrawal.amount,
-    direction: 'transfer',
-    category: WITHDRAWAL_RECEIVED_CATEGORY,
-    date: withdrawal.date,
-    time: withdrawal.time,
-    investmentId: destinationInvestmentId,
-    sourceFile: withdrawal.sourceFile,
-  })
-  return [
-    { ...withdrawal, relatedMovementId: withdrawal.relatedMovementId ?? received.id },
-    { ...received, relatedMovementId: withdrawal.id },
-  ]
-}
-
-// Sustituye el marcador de "Dinero disponible" por la cuenta real, creándola si todavía no existe.
-const resolveAvailableAccount = (investments: Investment[], movements: Movement[]): { investments: Investment[]; movements: Movement[] } => {
-  if (!movements.some((movement) => movement.investmentId === AVAILABLE_ACCOUNT_ID)) return { investments, movements }
-  let account = investments.find((investment) => investment.type.toLowerCase() === 'disponible')
-  let nextInvestments = investments
-  if (!account) {
-    account = {
-      id: crypto.randomUUID(),
-      name: 'Dinero disponible',
-      institution: 'Cuenta de ahorros',
-      type: 'Disponible',
-      value: 0,
-      growth: 0,
-      monthlyIncome: 0,
-      annualYield: 0,
-      status: 'real',
-      accent: '#a78bfa',
-      date: movements.find((movement) => movement.investmentId === AVAILABLE_ACCOUNT_ID)?.date ?? new Date().toISOString().slice(0, 10),
-    }
-    nextInvestments = [...investments, account]
-  }
-  const accountId = account.id
-  return {
-    investments: nextInvestments,
-    movements: movements.map((movement) => movement.investmentId === AVAILABLE_ACCOUNT_ID ? { ...movement, investmentId: accountId } : movement),
-  }
-}
 
 function App() {
   const [now, setNow] = useState(() => new Date())
