@@ -1,4 +1,3 @@
-import { useMemo } from 'react'
 import type { CSSProperties } from 'react'
 import { useChartTooltip } from './ChartTooltip'
 import type { TooltipContent } from './ChartTooltip'
@@ -15,6 +14,20 @@ const currency = (amount: number) =>
 
 const signed = (amount: number) => `${amount >= 0 ? '+' : '−'}${currency(Math.abs(amount))}`
 
+// Nubes del panel: se sortean una vez por carga (fuera del render), más densas abajo
+// y más tenues arriba, y viajan de izquierda a derecha a distinta velocidad.
+const CLOUDS = Array.from({ length: 13 }, (_, id) => {
+  const top = 3 + Math.random() * 72
+  return {
+    id,
+    top,
+    size: 70 + Math.random() * 150,
+    duration: 52 + Math.random() * 58,
+    delay: -Math.random() * 80,
+    opacity: Math.max(0.14, 0.6 - (top / 100) * 0.42),
+  }
+})
+
 const GREEN = '#54aa85'
 const ORANGE = '#e1a37f'
 const BLUE = '#4c86c6'
@@ -23,22 +36,6 @@ export function MonthlyFlowChart({ months, movements, now }: MonthlyFlowChartPro
   const { containerRef, show, hide, tooltip } = useChartTooltip<HTMLDivElement>()
   const maxAmount = Math.max(...months.flatMap((item) => [item.income, item.expense]), 1)
 
-  // Nubes: aparecen en un rango vertical aleatorio, más densas abajo y más tenues arriba
-  // (la atmósfera se va acabando), y viajan de izquierda a derecha a distinta velocidad.
-  const clouds = useMemo(
-    () => Array.from({ length: 13 }, (_, id) => {
-      const top = 3 + Math.random() * 72
-      return {
-        id,
-        top,
-        size: 70 + Math.random() * 150,
-        duration: 52 + Math.random() * 58,
-        delay: -Math.random() * 80,
-        opacity: Math.max(0.14, 0.6 - (top / 100) * 0.42),
-      }
-    }),
-    [],
-  )
 
   const contentFor = (month: PeriodBreakdown, index: number): TooltipContent => {
     const date = new Date(now.getFullYear(), now.getMonth() - (months.length - 1 - index), 1)
@@ -81,7 +78,7 @@ export function MonthlyFlowChart({ months, movements, now }: MonthlyFlowChartPro
     <div className="flow-stage">
       <div className="flow-space" aria-hidden="true" />
       <div className="flow-stars" aria-hidden="true" />
-      {clouds.map((cloud) => (
+      {CLOUDS.map((cloud) => (
         <span
           key={cloud.id}
           className="flow-cloud-track"
