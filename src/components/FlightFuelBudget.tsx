@@ -1,43 +1,70 @@
 import type { Movement } from '../types'
 import { monthlySpent } from '../lib/finance'
+import { FUEL_ALLOWANCE_RATE, daysInMonth, monthlyFuelAllowance } from '../lib/workProfile'
 
 interface FlightFuelBudgetProps {
-  totalPatrimony: number
+  monthlyIncome: number
   movements: Movement[]
   now: Date
 }
 
 const CELLS = 24
-const ALLOWANCE_RATE = 0.05
+const RATE_PERCENT = Math.round(FUEL_ALLOWANCE_RATE * 100)
 
 const currency = (amount: number) =>
   new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 }).format(amount)
 
-export function FlightFuelBudget({ totalPatrimony, movements, now }: FlightFuelBudgetProps) {
-  const allowance = Math.max(totalPatrimony, 0) * ALLOWANCE_RATE
+export function FlightFuelBudget({ monthlyIncome, movements, now }: FlightFuelBudgetProps) {
+  // El techo de gasto del mes sale del sueldo que el usuario escribió en "Lo que te costó ahorrar".
+  const allowance = monthlyFuelAllowance(monthlyIncome)
   const spent = monthlySpent(movements, now)
   const remaining = allowance - spent
   const fuel = allowance > 0 ? Math.max(0, Math.min(remaining / allowance, 1)) : 0
   const litCells = Math.ceil(fuel * CELLS)
-  const daysInMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate()
+  const daysInCurrentMonth = daysInMonth(now)
   const burnPerDay = spent / Math.max(now.getDate(), 1)
   const endurance = burnPerDay > 0 && remaining > 0 ? Math.floor(remaining / burnPerDay) : undefined
-  const reachesMonthEnd = endurance === undefined || endurance >= daysInMonth - now.getDate()
+  const reachesMonthEnd = endurance === undefined || endurance >= daysInCurrentMonth - now.getDate()
   const state = remaining <= 0 ? 'empty' : fuel < 0.25 || !reachesMonthEnd ? 'reserve' : 'nominal'
   const status = {
     nominal: { code: 'VUELO NOMINAL', text: 'Margen suficiente. Mantén el rumbo.' },
     reserve: { code: 'COMBUSTIBLE EN RESERVA', text: 'A este ritmo no llegas a fin de mes. Reduce la velocidad.' },
-    empty: { code: 'SIN COMBUSTIBLE · ATERRIZA', text: 'Superaste tu 5 % del mes. Cada gasto extra es fuego amigo.' },
+    empty: { code: 'SIN COMBUSTIBLE · ATERRIZA', text: `Superaste tu ${RATE_PERCENT} % del mes. Cada gasto extra es fuego amigo.` },
   }[state]
 
+  const kicker = `PARTE DE VUELO · ${now.toLocaleDateString('es-CO', { month: 'long', year: 'numeric' }).toUpperCase()}`
+
+  if (allowance <= 0) {
+    return (
+      <section className="panel flight-fuel flight-fuel-nominal" aria-label={`Combustible de misión: ${RATE_PERCENT} % de tu sueldo mensual`}>
+        <div className="flight-fuel-radar" aria-hidden="true" />
+        <header className="flight-fuel-header">
+          <div>
+            <span className="flight-fuel-kicker">{kicker}</span>
+            <h2>Combustible de misión</h2>
+            <p>Tu techo de gasto del mes es el {RATE_PERCENT} % de tu sueldo mensual.</p>
+          </div>
+          <div className="flight-fuel-status"><i aria-hidden="true" />SIN SUELDO REGISTRADO</div>
+        </header>
+        <div className="flight-fuel-body">
+          <div className="flight-fuel-main">
+            <span>AUTORIZADO PARA GASTAR</span>
+            <strong>{currency(0)}</strong>
+            <small>Escribe tu sueldo mensual en “Lo que te costó ahorrar” y este panel se calcula solo.</small>
+          </div>
+        </div>
+      </section>
+    )
+  }
+
   return (
-    <section className={`panel flight-fuel flight-fuel-${state}`} aria-label="Combustible de misión: 5 % del patrimonio">
+    <section className={`panel flight-fuel flight-fuel-${state}`} aria-label={`Combustible de misión: ${RATE_PERCENT} % del sueldo mensual`}>
       <div className="flight-fuel-radar" aria-hidden="true" />
       <header className="flight-fuel-header">
         <div>
-          <span className="flight-fuel-kicker">PARTE DE VUELO · {now.toLocaleDateString('es-CO', { month: 'long', year: 'numeric' }).toUpperCase()}</span>
+          <span className="flight-fuel-kicker">{kicker}</span>
           <h2>Combustible de misión</h2>
-          <p>El 5 % de tu patrimonio es tu techo de gasto. Lo demás es capital que no se toca.</p>
+          <p>El {RATE_PERCENT} % de tu sueldo mensual es tu techo de gasto. Lo demás es capital que no se toca.</p>
         </div>
         <div className="flight-fuel-status"><i aria-hidden="true" />{status.code}</div>
       </header>
@@ -46,7 +73,7 @@ export function FlightFuelBudget({ totalPatrimony, movements, now }: FlightFuelB
         <div className="flight-fuel-main">
           <span>AUTORIZADO PARA GASTAR</span>
           <strong>{currency(allowance)}</strong>
-          <small>5 % de {currency(totalPatrimony)}</small>
+          <small>{RATE_PERCENT} % de {currency(monthlyIncome)} de sueldo</small>
         </div>
 
         <div className="flight-fuel-gauge-wrap">

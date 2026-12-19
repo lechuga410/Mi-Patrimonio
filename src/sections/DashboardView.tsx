@@ -8,6 +8,8 @@ import { LifeCostChart } from '../components/LifeCostChart'
 import { MonthlyFlowChart } from '../components/MonthlyFlowChart'
 import { PortfolioBars } from '../components/PortfolioBars'
 import { formatCurrency } from '../lib/format'
+import { defaultWorkProfile, loadWorkProfile, saveWorkProfile } from '../lib/workProfile'
+import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import type { IncomeActivityShare } from '../lib/finance'
 import type { PatrimonialGoal } from '../lib/patrimonialGoals'
@@ -67,6 +69,14 @@ export function DashboardView({
   now,
   incomeSuggestion,
 }: DashboardViewProps) {
+  // El perfil de trabajo (sueldo) vive aquí para que "Combustible de misión" (15 % del sueldo)
+  // y "Lo que te costó ahorrar" usen SIEMPRE el mismo valor, y se conserve hasta que el usuario lo edite.
+  const [workProfile, setWorkProfile] = useState(() => loadWorkProfile(defaultWorkProfile(incomeSuggestion)))
+
+  useEffect(() => {
+    saveWorkProfile(workProfile)
+  }, [workProfile])
+
   const totalPatrimonyBase = summary.totalPatrimonio
   const availableShare = totalPatrimonyBase > 0 ? Math.round((summary.available / totalPatrimonyBase) * 100) : 0
   const investedShare = totalPatrimonyBase > 0 ? Math.round((summary.invested / totalPatrimonyBase) * 100) : 0
@@ -206,7 +216,7 @@ export function DashboardView({
         </article>
       </section>
 
-      <FlightFuelBudget totalPatrimony={summary.totalPatrimonio} movements={movements} now={now} />
+      <FlightFuelBudget monthlyIncome={workProfile.monthlyIncome} movements={movements} now={now} />
 
       <section className={`panel goals-panel dashboard-goal${activePatrimonialGoal ? '' : ' dashboard-goal-empty'}`}>
         <div className="goal-intro"><span className="section-kicker">TU SIGUIENTE PASO</span><h2>Meta patrimonial</h2><p>Define el valor que quieres alcanzar y consulta cuánto te falta.</p></div>
@@ -254,7 +264,7 @@ export function DashboardView({
         <SavingsRateChart movements={movements} now={now} onRegister={() => navigateTo('movements')} />
       </section>
 
-      <LifeCostChart investments={currentInvestments} totalPatrimony={summary.totalPatrimonio} monthlyYield={summary.monthlyIncome} incomeSuggestion={incomeSuggestion} />
+      <LifeCostChart investments={currentInvestments} totalPatrimony={summary.totalPatrimonio} monthlyYield={summary.monthlyIncome} profile={workProfile} onProfileChange={setWorkProfile} />
     </>
   )
 }

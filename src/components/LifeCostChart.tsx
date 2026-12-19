@@ -1,46 +1,20 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import type { Investment } from '../types'
 import { parseCopAmount } from '../lib/currencyInput'
+import type { WorkProfile } from '../lib/workProfile'
 
 interface LifeCostChartProps {
   investments: Investment[]
   totalPatrimony: number
   monthlyYield: number
-  incomeSuggestion?: number
+  profile: WorkProfile
+  onProfileChange: (profile: WorkProfile) => void
 }
 
-interface WorkProfile {
-  monthlyIncome: number
-  hoursPerDay: number
-  daysPerWeek: number
-}
-
-const STORAGE_KEY = 'rastreo-patrimonial-work-profile-v1'
-const DEFAULT_PROFILE: WorkProfile = { monthlyIncome: 2_000_000, hoursPerDay: 10, daysPerWeek: 5 }
 const WEEKS_PER_YEAR = 52
 const MAX_ROWS = 40
 
 const clamp = (value: number, min: number, max: number) => Math.min(Math.max(value, min), max)
-
-function defaultProfile(incomeSuggestion?: number): WorkProfile {
-  return incomeSuggestion && Number.isFinite(incomeSuggestion) && incomeSuggestion > 0
-    ? { ...DEFAULT_PROFILE, monthlyIncome: Math.round(incomeSuggestion) }
-    : DEFAULT_PROFILE
-}
-
-function loadProfile(fallback: WorkProfile): WorkProfile {
-  try {
-    const raw = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? 'null') as Partial<WorkProfile> | null
-    if (!raw) return fallback
-    return {
-      monthlyIncome: Number.isFinite(raw.monthlyIncome) && raw.monthlyIncome! > 0 ? raw.monthlyIncome! : fallback.monthlyIncome,
-      hoursPerDay: clamp(Number(raw.hoursPerDay) || DEFAULT_PROFILE.hoursPerDay, 1, 24),
-      daysPerWeek: clamp(Math.round(Number(raw.daysPerWeek)) || DEFAULT_PROFILE.daysPerWeek, 1, 7),
-    }
-  } catch {
-    return fallback
-  }
-}
 
 const currency = (amount: number) =>
   new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 }).format(amount)
@@ -81,12 +55,7 @@ function InlineNumber({ value, onCommit, format, parse, width, label, suffix }: 
   )
 }
 
-export function LifeCostChart({ investments, totalPatrimony, monthlyYield, incomeSuggestion }: LifeCostChartProps) {
-  const [profile, setProfile] = useState<WorkProfile>(() => loadProfile(defaultProfile(incomeSuggestion)))
-
-  useEffect(() => {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(profile))
-  }, [profile])
+export function LifeCostChart({ investments, totalPatrimony, monthlyYield, profile, onProfileChange }: LifeCostChartProps) {
 
   const model = useMemo(() => {
     const hoursPerWeek = profile.hoursPerDay * profile.daysPerWeek
@@ -127,7 +96,7 @@ export function LifeCostChart({ investments, totalPatrimony, monthlyYield, incom
   const hourSlots = Array.from({ length: Math.ceil(profile.hoursPerDay) }, (_, index) => clamp(coveredHours - index, 0, 1))
   const freedHoursMonth = monthlyYield / model.hourly
 
-  const update = (patch: Partial<WorkProfile>) => setProfile((current) => ({ ...current, ...patch }))
+  const update = (patch: Partial<WorkProfile>) => onProfileChange({ ...profile, ...patch })
 
   return (
     <section className="panel life-panel" aria-label="El costo real de tu ahorro en tiempo de vida">
