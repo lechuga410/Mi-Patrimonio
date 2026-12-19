@@ -2,7 +2,7 @@
 
 import type { FormEvent } from 'react'
 import { formatCurrency, formatDate } from '../lib/format'
-import { AVAILABLE_ACCOUNT_ID, WITHDRAWAL_RECEIVED_CATEGORY } from '../lib/investmentFlows'
+import { AVAILABLE_ACCOUNT_ID, WITHDRAWAL_RECEIVED_CATEGORY, isAvailableAccount } from '../lib/investmentFlows'
 import type { Investment, Movement } from '../types'
 
 type HistoryFilter = 'all' | 'income' | 'expense'
@@ -54,14 +54,24 @@ export function MovementsView({
           <label>Descripción<input required value={movementForm.title} onChange={(event) => setMovementForm({ ...movementForm, title: event.target.value })} placeholder={movementForm.direction === 'income' ? 'Ej. Nómina de septiembre' : 'Ej. Pago de servicios'} /></label>
           <div className="form-row">
             <label>Monto<input required inputMode="decimal" pattern="[0-9.,\s$]*" title="Ej. 3.209,78" value={movementForm.amount} onChange={(event) => setMovementForm({ ...movementForm, amount: event.target.value })} placeholder="0" /></label>
-            <label>Tipo<select value={movementForm.direction} onChange={(event) => setMovementForm({ ...movementForm, direction: event.target.value as Movement['direction'], investmentId: '', destinationInvestmentId: '' })}><option value="income">Ingreso</option><option value="expense">Gasto</option>                <option value="transfer">Aporte externo</option><option value="withdrawal">Retiro de inversión</option></select></label>
+            <label>Tipo<select value={movementForm.direction} onChange={(event) => {
+              const direction = event.target.value as Movement['direction']
+              const possibleAccounts = currentInvestments.filter((investment) => !isAvailableAccount(investment))
+              // Con una sola cuenta posible el aporte se asume a esa cuenta (evita guardar sin efecto).
+              const defaultAccountId = direction === 'transfer' && possibleAccounts.length === 1 ? possibleAccounts[0].id : ''
+              setMovementForm({ ...movementForm, direction, investmentId: defaultAccountId, destinationInvestmentId: '' })
+            }}><option value="income">Ingreso</option><option value="expense">Gasto</option>                <option value="transfer">Aporte externo</option><option value="withdrawal">Retiro de inversión</option></select></label>
           </div>
                           {movementForm.direction === 'withdrawal' && <div className="form-row">
                             <label>Retirar de<select required value={movementForm.investmentId} onChange={(event) => setMovementForm({ ...movementForm, investmentId: event.target.value })}><option value="">Selecciona una inversión</option>{currentInvestments.filter((investment) => investment.type !== 'Disponible').map((investment) => <option key={investment.id} value={investment.id}>{investment.name} · {formatCurrency(investment.value)}</option>)}</select></label>
                             <label>Llega a<select value={movementForm.destinationInvestmentId} onChange={(event) => setMovementForm({ ...movementForm, destinationInvestmentId: event.target.value })}><option value="">No sumar a dinero disponible</option>{!currentInvestments.some((investment) => investment.type === 'Disponible') && <option value={AVAILABLE_ACCOUNT_ID}>Dinero disponible (cuenta de ahorros) · nueva</option>}{currentInvestments.filter((investment) => investment.type === 'Disponible').map((investment) => <option key={investment.id} value={investment.id}>{investment.name} · {formatCurrency(investment.value)}</option>)}</select></label>
                           </div>}
                           {movementForm.direction === 'expense' && <label>Pagado desde (opcional)<select value={movementForm.investmentId} onChange={(event) => setMovementForm({ ...movementForm, investmentId: event.target.value })}><option value="">No descontar de cuentas</option>{!currentInvestments.some((investment) => investment.type === 'Disponible') && <option value={AVAILABLE_ACCOUNT_ID}>Dinero disponible (cuenta de ahorros) · nueva</option>}{currentInvestments.map((investment) => <option key={investment.id} value={investment.id}>{investment.name} · {formatCurrency(investment.value)}</option>)}</select></label>}
-                          {movementForm.direction === 'transfer' && <label>Aporte a (opcional)<select value={movementForm.investmentId} onChange={(event) => setMovementForm({ ...movementForm, investmentId: event.target.value })}><option value="">No sumar a inversiones</option>{currentInvestments.map((investment) => <option key={investment.id} value={investment.id}>{investment.name} · {formatCurrency(investment.value)}</option>)}</select></label>}
+                          {movementForm.direction === 'transfer' && (
+            <label>Aporte a (opcional)<select value={movementForm.investmentId} onChange={(event) => setMovementForm({ ...movementForm, investmentId: event.target.value })}><option value="">No sumar a inversiones</option>{currentInvestments.filter((investment) => !isAvailableAccount(investment)).map((investment) => <option key={investment.id} value={investment.id}>{investment.name} · {formatCurrency(investment.value)}</option>)}</select>
+              {!movementForm.investmentId && <span className="review-hint review-hint-warning">Sin cuenta asignada, este aporte no cambia ningún saldo.</span>}
+            </label>
+          )}
           {movementForm.direction === 'income' && <label>Llega a<select value={movementForm.investmentId} onChange={(event) => setMovementForm({ ...movementForm, investmentId: event.target.value })}><option value="">Dinero disponible (por defecto)</option><option value="none">No sumar a cuentas</option>{currentInvestments.filter((investment) => investment.type !== 'Disponible').map((investment) => <option key={investment.id} value={investment.id}>{investment.name} · {formatCurrency(investment.value)}</option>)}</select></label>}
           {movementForm.direction === 'income' && <label>Actividad que genera el ingreso<input required value={movementForm.incomeActivity} onChange={(event) => setMovementForm({ ...movementForm, incomeActivity: event.target.value })} list="income-activities" placeholder="Ej. Empleo" /><datalist id="income-activities">{incomeActivities.map((activity) => <option key={activity} value={activity} />)}</datalist></label>}
           <div className="form-row">
