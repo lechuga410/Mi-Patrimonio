@@ -43,6 +43,15 @@ function localTimestamp(date: string, time?: string): number {
   return Number.isFinite(timestamp) ? timestamp : 0
 }
 
+// Capital base coherente (H15): si los flujos netos son negativos porque se retiraron
+// intereses, el valor restante es explicable por los propios flujos y la base debe ser 0
+// (evita "resucitar" intereses ya retirados como capital no registrado). El caso legítimo
+// de capital no registrado (valor restante mayor que el neto retirado) conserva la fórmula.
+export function untrackedBaseline(value: number, netContributions: number): number {
+  if (netContributions < 0 && value <= -netContributions) return 0
+  return Math.max(value - netContributions, 0)
+}
+
 function flowLot(movement: Movement, start: number): InvestmentLot {
   return { amount: movement.amount, principal: movement.amount, start, withdrawal: signedFlowAmount(movement) < 0 }
 }
@@ -78,7 +87,7 @@ function buildLots(investment: Investment, movements: Movement[]) {
     return lots
   }
 
-  const baseline = Math.max(investment.value - recordedContributions, 0)
+  const baseline = untrackedBaseline(investment.value, recordedContributions)
   const lots: InvestmentLot[] = baseline > 0
     ? [{ amount: baseline, principal: baseline, start: openingAt }]
     : []

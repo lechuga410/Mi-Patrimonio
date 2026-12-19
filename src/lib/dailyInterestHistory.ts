@@ -1,7 +1,7 @@
 import type { Investment, Movement } from '../types'
 import { growBalance, hasAnyYield, rateAt } from './yieldRates'
 import { isInvestmentFlow, signedFlowAmount } from './investmentFlows'
-import { calculateInvestmentPerformance } from './investmentPerformance'
+import { calculateInvestmentPerformance, untrackedBaseline } from './investmentPerformance'
 
 export const DAILY_INTEREST_STORAGE_KEY = 'rastreo-patrimonial-daily-interest-v1'
 
@@ -161,7 +161,7 @@ export function appendDailyInterestSnapshots(
       const recordedContributions = investmentMovements.reduce((sum, movement) => sum + movement.amount, 0)
       let historicalBalance = hasVerifiedBalance
         ? Math.max(principalAtVerification - contributionsAtVerification, 0)
-        : Math.max(investment.value - recordedContributions, 0)
+        : untrackedBaseline(investment.value, recordedContributions)
       const openingContributions = investmentMovements
         .filter((movement) => movement.timestamp <= openingAt)
         .reduce((sum, movement) => sum + movement.amount, 0)
@@ -253,7 +253,7 @@ export function appendDailyInterestSnapshots(
       anchorTimestamp = verifiedAt
     } else {
       const totalContributions = investmentMovements.reduce((sum, movement) => sum + movement.amount, 0)
-      balance = Math.max(investment.value - totalContributions, 0)
+      balance = untrackedBaseline(investment.value, totalContributions)
       anchorTimestamp = openingAt
     }
 
