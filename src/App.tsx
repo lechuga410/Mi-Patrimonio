@@ -12,7 +12,7 @@ import { MovementsView } from './sections/MovementsView'
 import { withYieldChange } from './lib/yieldRates'
 import { parseCopAmount } from './lib/currencyInput'
 import { calculateInvestmentHistory, calculateInvestmentPerformance, withCurrentInvestmentPerformance } from './lib/investmentPerformance'
-import { AVAILABLE_ACCOUNT_ID, affectsInvestment, signedFlowAmount, WITHDRAWAL_CATEGORY, WITHDRAWAL_RECEIVED_CATEGORY } from './lib/investmentFlows'
+import { affectsInvestment, resolveIncomeAccountId, signedFlowAmount, WITHDRAWAL_CATEGORY, WITHDRAWAL_RECEIVED_CATEGORY } from './lib/investmentFlows'
 import {
   appendDailyInterestSnapshots,
   buildDailyInterestProjection,
@@ -37,6 +37,7 @@ import {
   createMovement,
   MOVEMENTS_STORAGE_KEY,
   STORAGE_KEY,
+  migrateIncomeActivities,
 } from './lib/finance'
 import type { Investment, Movement } from './types'
 import { formatLocalDate, formatLocalDateTime, dateBeforeMonths, dateBeforeDays, formatPreciseCurrency } from './lib/format'
@@ -131,13 +132,10 @@ function App() {
   }, [dailyInterestWithAppendedSnapshots])
 
   useEffect(() => {
-    if (!movements.some((movement) => movement.direction === 'income' && !movement.incomeActivity?.trim())) return
-    const migratedMovements = movements.map((movement) =>
-      movement.direction === 'income' && !movement.incomeActivity?.trim()
-        ? { ...movement, incomeActivity: 'Empleo' }
-        : movement,
-    )
-    localStorage.setItem(MOVEMENTS_STORAGE_KEY, JSON.stringify(migratedMovements))
+    const migrated = migrateIncomeActivities(movements)
+    if (migrated === movements) return
+    persistMovements(migrated)
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- persistMovements no cambia entre renders
   }, [movements])
 
   const investmentPerformances = useMemo(
@@ -472,8 +470,9 @@ function App() {
       return
     }
 
+    const flowFlowAccountId = resolveIncomeAccountId(movementForm.investmentId, currentInvestments)
     const flowAccountId = movementForm.direction === 'income'
-      ? movementForm.investmentId === 'none' ? undefined : movementForm.investmentId || currentInvestments.find((investment) => investment.type === 'Disponible')?.id || AVAILABLE_ACCOUNT_ID
+      ? flowFlowAccountId
       : movementForm.investmentId || undefined
     const isWithdrawal = movementForm.direction === 'withdrawal'
     if (isWithdrawal) {
@@ -545,7 +544,9 @@ function App() {
         : undefined,
       date: transaction.date,
       time: transaction.time || undefined,
-      investmentId: ['transfer', 'withdrawal', 'expense'].includes(transaction.direction) ? transaction.investmentId : undefined,
+      investmentId: transaction.direction === 'income'
+        ? resolveIncomeAccountId(transaction.investmentId, investments)
+        : ['transfer', 'withdrawal', 'expense'].includes(transaction.direction) ? transaction.investmentId : undefined,
       sourceFile: transaction.sourceFile,
     }))
     const importedMovementIds = new Map(

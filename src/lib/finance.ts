@@ -1,4 +1,5 @@
 import type { Investment, Movement, PeriodBreakdown, PortfolioEvent, PortfolioProjection, PortfolioSummary } from '../types'
+import { isAvailableAccount } from './investmentFlows'
 
 export const STORAGE_KEY = 'rastreo-patrimonial-v1'
 export const MOVEMENTS_STORAGE_KEY = 'rastreo-patrimonial-movements-v1'
@@ -49,7 +50,7 @@ export function calculatePortfolioSummary(investments: Investment[]): PortfolioS
   const totalGrowth = investments.reduce((sum, item) => sum + item.growth, 0)
   const totalMonthlyIncome = investments.reduce((sum, item) => sum + item.monthlyIncome, 0)
   const available = investments
-    .filter((item) => item.type.toLocaleLowerCase() === 'disponible')
+    .filter((item) => isAvailableAccount(item))
     .reduce((sum, item) => sum + item.value, 0)
   const weightedYield =
     totalPatrimonio > 0
@@ -231,4 +232,21 @@ export function createMovement(input: {
     investmentId: input.investmentId,
     sourceFile: input.sourceFile,
   }
+}
+
+// Rellena la actividad faltante de ingresos antiguos. Devuelve la MISMA referencia si no hay nada que migrar.
+export function migrateIncomeActivities(movements: Movement[]): Movement[] {
+  if (!movements.some((movement) => movement.direction === 'income' && !movement.incomeActivity?.trim())) return movements
+  return movements.map((movement) => movement.direction === 'income' && !movement.incomeActivity?.trim()
+    ? { ...movement, incomeActivity: 'Empleo' }
+    : movement)
+}
+
+// Gasto real del mes en curso, sin fechas futuras y sin transferencias/retiros.
+export function monthlySpent(movements: Movement[], referenceDate: Date): number {
+  const monthKey = `${referenceDate.getFullYear()}-${String(referenceDate.getMonth() + 1).padStart(2, '0')}`
+  const todayKey = `${monthKey}-${String(referenceDate.getDate()).padStart(2, '0')}`
+  return movements
+    .filter((movement) => movement.direction === 'expense' && movement.date.startsWith(monthKey) && movement.date <= todayKey)
+    .reduce((sum, movement) => sum + movement.amount, 0)
 }

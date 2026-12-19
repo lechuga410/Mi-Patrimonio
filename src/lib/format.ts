@@ -64,5 +64,4 @@ export const formatVerifiedAt = (value: string) =>
   new Intl.DateTimeFormat('es-CO', {
     dateStyle: 'medium',
     timeStyle: 'medium',
-    timeZone: 'America/Bogota',
   }).format(new Date(value))

@@ -8,11 +8,7 @@ export const applyValueDeltas = (investments: Investment[], deltas: Map<string, 
     const delta = deltas.get(investment.id)
     if (!delta) return investment
     const value = Math.max(investment.value + delta, 0)
-    return {
-      ...investment,
-      value,
-      monthlyIncome: investment.type === 'Disponible' ? 0 : (value * (investment.annualYield / 100)) / 12,
-    }
+    return { ...investment, value }
   })
 
 // Un retiro resta de la inversión origen y, si hay destino, suma ese mismo monto al dinero disponible.
