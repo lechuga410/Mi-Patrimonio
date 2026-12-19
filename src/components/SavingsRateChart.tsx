@@ -21,8 +21,9 @@ interface MonthPoint {
 
 const WINDOW = 12
 const PAD_MONTHS = 12
-const W = 760
-const H = 250
+// El SVG se dibuja en PÍXELES del panel (escala 1:1): así el texto y las líneas
+// mantienen su tamaño real a cualquier ancho y el gráfico llena el panel completo.
+const DEFAULT_PLOT = { width: 760, height: 250 }
 const PAD = { top: 34, right: 22, bottom: 30, left: 22 }
 const GREEN = '#54aa85'
 const GOLD = '#d9a441'
@@ -88,6 +89,25 @@ function buildSeries(movements: Movement[], now: Date): { points: MonthPoint[]; 
 export function SavingsRateChart({ movements, now, onRegister }: SavingsRateChartProps) {
   const { containerRef, show, hide, tooltip } = useChartTooltip<HTMLDivElement>()
   const { points: all, nowIndex } = useMemo(() => buildSeries(movements, now), [movements, now])
+  const [plot, setPlot] = useState(DEFAULT_PLOT)
+
+  useEffect(() => {
+    const node = containerRef.current
+    if (!node) return undefined
+    const update = () => {
+      const width = Math.max(Math.round(node.clientWidth), 320)
+      setPlot({ width, height: Math.round(clamp(width / 6.2, 240, 420)) })
+    }
+    update()
+    if (typeof ResizeObserver === 'undefined') return undefined
+    const observer = new ResizeObserver(update)
+    observer.observe(node)
+    return () => observer.disconnect()
+  }, [containerRef])
+
+  // Geometría en las dimensiones reales medidas (el resto del cálculo no cambia).
+  const W = plot.width
+  const H = plot.height
   const maxStart = savingsMaxStart(all.length, WINDOW, nowIndex)
   const [viewStart, setViewStart] = useState<number | undefined>()
   const startRef = useRef(0)
@@ -179,10 +199,25 @@ export function SavingsRateChart({ movements, now, onRegister }: SavingsRateChar
           <span>RETIENES</span>
           <strong>{rate.toFixed(0)}<em>%</em></strong>
           <small>de lo que ganas</small>
+          <div className="savings-rate-bar" role="img" aria-label={`Retienes ${rate.toFixed(0)} por ciento de lo que ganas`}>
+            <span style={{ width: `${clamp(rate, 0, 100)}%` }} />
+          </div>
         </div>
-        <div className="savings-stat"><span>Ganado</span><strong>{currency(last.cumIncome)}</strong></div>
-        <div className="savings-stat"><span>Ahorrado</span><strong className={last.cumSavings < 0 ? 'negative' : ''}>{currency(last.cumSavings)}</strong></div>
-        <div className="savings-stat peak"><span>Pico histórico</span><strong>{currency(peak.cumSavings)}</strong><small>{atPeak ? 'Estás en tu máximo' : `en ${peak.label} · ${(((peak.cumSavings - last.cumSavings) / Math.max(Math.abs(peak.cumSavings), 1)) * 100).toFixed(0)}% por encima de hoy`}</small></div>
+        <div className="savings-stat" data-accent="blue">
+          <span>Ganado</span>
+          <strong>{currency(last.cumIncome)}</strong>
+          <small>acumulado hasta hoy</small>
+        </div>
+        <div className="savings-stat" data-accent="green">
+          <span>Ahorrado</span>
+          <strong className={last.cumSavings < 0 ? 'negative' : ''}>{currency(last.cumSavings)}</strong>
+          <small>{last.cumIncome > 0 ? `${rate.toFixed(0)}% de lo que ganas` : 'sin ingresos registrados'}</small>
+        </div>
+        <div className="savings-stat peak" data-accent="gold">
+          <span>Pico histórico</span>
+          <strong>{currency(peak.cumSavings)}</strong>
+          <small>{atPeak ? 'Estás en tu máximo' : `en ${peak.label} · ${(((peak.cumSavings - last.cumSavings) / Math.max(Math.abs(peak.cumSavings), 1)) * 100).toFixed(0)}% por encima de hoy`}</small>
+        </div>
       </div>
 
       <div className="savings-wheel" ref={wheelRef}>
