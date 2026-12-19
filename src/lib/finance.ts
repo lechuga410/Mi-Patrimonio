@@ -250,3 +250,20 @@ export function monthlySpent(movements: Movement[], referenceDate: Date): number
     .filter((movement) => movement.direction === 'expense' && movement.date.startsWith(monthKey) && movement.date <= todayKey)
     .reduce((sum, movement) => sum + movement.amount, 0)
 }
+
+// Promedio mensual de ingresos de los últimos `months` meses COMPLETOS (excluye el mes en curso).
+export function suggestMonthlyIncome(movements: Movement[], months = 3, referenceDate: Date = new Date()): number {
+  const endMonth = referenceDate.getFullYear() * 12 + referenceDate.getMonth()
+  const start = endMonth - months
+  const totals = new Map<number, number>()
+  for (const movement of movements) {
+    if (movement.direction !== 'income') continue
+    const [year, month] = movement.date.split('-').map(Number)
+    if (!year || !month) continue
+    const index = year * 12 + month - 1
+    if (index < start || index >= endMonth) continue
+    totals.set(index, (totals.get(index) ?? 0) + movement.amount)
+  }
+  if (!totals.size) return 0
+  return [...totals.values()].reduce((sum, amount) => sum + amount, 0) / months
+}

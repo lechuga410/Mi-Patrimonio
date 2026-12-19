@@ -6,6 +6,7 @@ interface LifeCostChartProps {
   investments: Investment[]
   totalPatrimony: number
   monthlyYield: number
+  incomeSuggestion?: number
 }
 
 interface WorkProfile {
@@ -21,17 +22,23 @@ const MAX_ROWS = 40
 
 const clamp = (value: number, min: number, max: number) => Math.min(Math.max(value, min), max)
 
-function loadProfile(): WorkProfile {
+function defaultProfile(incomeSuggestion?: number): WorkProfile {
+  return incomeSuggestion && Number.isFinite(incomeSuggestion) && incomeSuggestion > 0
+    ? { ...DEFAULT_PROFILE, monthlyIncome: Math.round(incomeSuggestion) }
+    : DEFAULT_PROFILE
+}
+
+function loadProfile(fallback: WorkProfile): WorkProfile {
   try {
     const raw = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? 'null') as Partial<WorkProfile> | null
-    if (!raw) return DEFAULT_PROFILE
+    if (!raw) return fallback
     return {
-      monthlyIncome: Number.isFinite(raw.monthlyIncome) && raw.monthlyIncome! > 0 ? raw.monthlyIncome! : DEFAULT_PROFILE.monthlyIncome,
+      monthlyIncome: Number.isFinite(raw.monthlyIncome) && raw.monthlyIncome! > 0 ? raw.monthlyIncome! : fallback.monthlyIncome,
       hoursPerDay: clamp(Number(raw.hoursPerDay) || DEFAULT_PROFILE.hoursPerDay, 1, 24),
       daysPerWeek: clamp(Math.round(Number(raw.daysPerWeek)) || DEFAULT_PROFILE.daysPerWeek, 1, 7),
     }
   } catch {
-    return DEFAULT_PROFILE
+    return fallback
   }
 }
 
@@ -74,8 +81,8 @@ function InlineNumber({ value, onCommit, format, parse, width, label, suffix }: 
   )
 }
 
-export function LifeCostChart({ investments, totalPatrimony, monthlyYield }: LifeCostChartProps) {
-  const [profile, setProfile] = useState<WorkProfile>(loadProfile)
+export function LifeCostChart({ investments, totalPatrimony, monthlyYield, incomeSuggestion }: LifeCostChartProps) {
+  const [profile, setProfile] = useState<WorkProfile>(() => loadProfile(defaultProfile(incomeSuggestion)))
 
   useEffect(() => {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(profile))

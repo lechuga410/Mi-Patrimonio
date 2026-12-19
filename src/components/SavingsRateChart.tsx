@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useChartTooltip } from './ChartTooltip'
 import type { TooltipContent } from './ChartTooltip'
 import type { Movement } from '../types'
+import { savingsMaxStart } from '../lib/chartRanges'
 
 interface SavingsRateChartProps {
   movements: Movement[]
@@ -87,7 +88,7 @@ function buildSeries(movements: Movement[], now: Date): { points: MonthPoint[]; 
 export function SavingsRateChart({ movements, now, onRegister }: SavingsRateChartProps) {
   const { containerRef, show, hide, tooltip } = useChartTooltip<HTMLDivElement>()
   const { points: all, nowIndex } = useMemo(() => buildSeries(movements, now), [movements, now])
-  const maxStart = Math.max(all.length - WINDOW, 0)
+  const maxStart = savingsMaxStart(all.length, WINDOW, nowIndex)
   const [viewStart, setViewStart] = useState<number | undefined>()
   const startRef = useRef(0)
   const wheelRef = useRef<HTMLDivElement>(null)

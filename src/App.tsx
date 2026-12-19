@@ -38,10 +38,11 @@ import {
   MOVEMENTS_STORAGE_KEY,
   STORAGE_KEY,
   migrateIncomeActivities,
+  suggestMonthlyIncome,
 } from './lib/finance'
 import type { Investment, Movement } from './types'
-import { formatLocalDate, formatLocalDateTime, dateBeforeMonths, dateBeforeDays, formatPreciseCurrency } from './lib/format'
-import { MIN_CHART_SPAN_MS, horizonStart, type ChartHorizon, type DailyInterestHorizon } from './lib/chartRanges'
+import { formatLocalDate, formatLocalDateTime, dateBeforeMonths, formatPreciseCurrency } from './lib/format'
+import { MIN_CHART_SPAN_MS, horizonStart, dailyInterestRangeFor, type ChartHorizon, type DailyInterestHorizon } from './lib/chartRanges'
 import { loadCollection, investmentExamples, movementExamples } from './lib/collections'
 import { applyValueDeltas, withWithdrawalReceipt, resolveAvailableAccount } from './lib/investmentOps'
 import { sections } from './lib/sections'
@@ -155,6 +156,7 @@ function App() {
     [investments, investmentPerformances, movements, now],
   )
   const summary = useMemo(() => calculatePortfolioSummary(currentInvestments), [currentInvestments])
+  const incomeSuggestion = useMemo(() => suggestMonthlyIncome(movements), [movements])
   const movementSummary = useMemo(() => calculateMovementSummary(movements), [movements])
   const monthlyBreakdown = useMemo(() => buildPeriodBreakdown(movements, period, now), [movements, period, now])
   const incomeActivityBreakdown = useMemo(
@@ -239,27 +241,10 @@ function App() {
       : [],
     [breakdownChartRange, movements, selectedInvestmentRecord],
   )
-  const dailyInterestRange = useMemo(() => {
-    if (dailyInterestHorizon === 'daily') {
-      return {
-        startDate: formatLocalDate(dateBeforeDays(now, 30)),
-        endDate: formatLocalDate(dateBeforeDays(now, 1)),
-      }
-    }
-    if (dailyInterestHorizon !== 'custom') {
-      return {
-        startDate: formatLocalDate(dateBeforeDays(now, Number(dailyInterestHorizon) - 1)),
-        endDate: formatLocalDate(now),
-      }
-    }
-    if (
-      !/^\d{4}-\d{2}-\d{2}$/.test(dailyInterestCustomStart)
-      || !/^\d{4}-\d{2}-\d{2}$/.test(dailyInterestCustomEnd)
-      || dailyInterestCustomStart > dailyInterestCustomEnd
-      || dailyInterestCustomEnd > formatLocalDate(now)
-    ) return undefined
-    return { startDate: dailyInterestCustomStart, endDate: dailyInterestCustomEnd }
-  }, [dailyInterestCustomEnd, dailyInterestCustomStart, dailyInterestHorizon, now])
+  const dailyInterestRange = useMemo(
+    () => dailyInterestRangeFor(dailyInterestHorizon, now, dailyInterestCustomStart, dailyInterestCustomEnd),
+    [dailyInterestCustomEnd, dailyInterestCustomStart, dailyInterestHorizon, now],
+  )
   const visibleDailyInterest = useMemo(
     () => selectedInvestmentRecord && dailyInterestRange
       ? dailyInterestWithAppendedSnapshots.filter((snapshot) =>
@@ -632,6 +617,7 @@ function App() {
             setPeriod={setPeriod}
             navigateTo={navigateTo}
             now={now}
+            incomeSuggestion={incomeSuggestion}
           />
         )}
 

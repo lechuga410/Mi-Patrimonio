@@ -1,4 +1,5 @@
 import type { Movement } from '../types'
+import { monthlySpent } from '../lib/finance'
 
 interface FlightFuelBudgetProps {
   totalPatrimony: number
@@ -14,10 +15,7 @@ const currency = (amount: number) =>
 
 export function FlightFuelBudget({ totalPatrimony, movements, now }: FlightFuelBudgetProps) {
   const allowance = Math.max(totalPatrimony, 0) * ALLOWANCE_RATE
-  const monthKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`
-  const spent = movements
-    .filter((movement) => movement.direction === 'expense' && movement.date.startsWith(monthKey))
-    .reduce((sum, movement) => sum + movement.amount, 0)
+  const spent = monthlySpent(movements, now)
   const remaining = allowance - spent
   const fuel = allowance > 0 ? Math.max(0, Math.min(remaining / allowance, 1)) : 0
   const litCells = Math.ceil(fuel * CELLS)

@@ -37,6 +37,7 @@ interface DashboardViewProps {
   setPeriod: (value: number) => void
   navigateTo: (section: SectionId) => void
   now: Date
+  incomeSuggestion: number
 }
 
 export function DashboardView({
@@ -62,6 +63,7 @@ export function DashboardView({
   setPeriod,
   navigateTo,
   now,
+  incomeSuggestion,
 }: DashboardViewProps) {
   return (
     <>
@@ -184,7 +186,7 @@ export function DashboardView({
         <SavingsRateChart movements={movements} now={now} onRegister={() => navigateTo('movements')} />
       </section>
 
-      <LifeCostChart investments={currentInvestments} totalPatrimony={summary.totalPatrimonio} monthlyYield={summary.monthlyIncome} />
+      <LifeCostChart investments={currentInvestments} totalPatrimony={summary.totalPatrimonio} monthlyYield={summary.monthlyIncome} incomeSuggestion={incomeSuggestion} />
     </>
   )
 }
