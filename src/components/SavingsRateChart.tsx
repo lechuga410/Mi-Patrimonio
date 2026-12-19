@@ -92,9 +92,9 @@ export function SavingsRateChart({ movements, now, onRegister }: SavingsRateChar
   const startRef = useRef(0)
   const wheelRef = useRef<HTMLDivElement>(null)
   const start = clamp(viewStart ?? nowIndex - WINDOW + 1, 0, maxStart)
-  startRef.current = start
 
   useEffect(() => {
+    startRef.current = start
     const node = wheelRef.current
     if (!node) return undefined
     let carry = 0
