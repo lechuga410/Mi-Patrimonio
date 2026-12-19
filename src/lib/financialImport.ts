@@ -405,6 +405,8 @@ function parseTextLines(text: string, sourceFile: string, referenceYear: number)
 }
 
 const nuMoneyPattern = /[+-]?\s*\$?\s*(?:\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?|\d+(?:[,.]\d{2}))/g
+// Señales de que una fila habla de un movimiento (aunque el OCR no haya leído monto ni fecha).
+const movementKeywords = /\b(agregaste|anadiste|sumaste|retiraste|sacaste|recibiste|enviaste|pagaste|compraste|transferiste|abono|nomina|sueldo|salario|pago|compra|retiro|deposito|consignacion|interes|rendimiento|gmf|4x1000|gravamen)\b/
 const nuMonthPattern = /\b\d{1,2}\s*(?:de\s+)?(?:ene(?:ro)?|feb(?:rero)?|mar(?:zo)?|abr(?:il)?|may(?:o)?|jun(?:io)?|jul(?:io)?|ago(?:sto)?|sep(?:t(?:iembre)?)?|oct(?:ubre)?|nov(?:iembre)?|dic(?:iembre)?)\.?(?:\s+(?:de\s+)?20\d{2})?\b/gi
 
 interface NuRowOptions {
@@ -412,16 +414,14 @@ interface NuRowOptions {
   sign?: 'positive' | 'negative'
 }
 
-function parseNuRow(text: string, sourceFile: string, referenceYear: number, confidence: number, options: NuRowOptions = {}): ImportedTransaction[] {
+export function parseNuRow(text: string, sourceFile: string, referenceYear: number, confidence: number, options: NuRowOptions = {}): ImportedTransaction[] {
   const parsedDate = parseDate(text, referenceYear)
-  const date = parsedDate || options.fallbackDate
-  if (!date) return []
+  const date = parsedDate || options.fallbackDate || ''
 
   const time = parseTime(text)
   const money = [...text.matchAll(nuMoneyPattern)]
     .map((match) => ({ raw: match[0], index: match.index ?? 0, amount: parseAmount(match[0]) }))
     .filter((candidate): candidate is typeof candidate & { amount: number } => candidate.amount !== undefined && candidate.amount !== 0)
-  if (!money.length) return []
 
   const normalizedText = normalize(text)
   const extractedTitle = text
@@ -443,15 +443,38 @@ function parseNuRow(text: string, sourceFile: string, referenceYear: number, con
       : /\bpagaste\b.*\baddi\b/.test(normalizedText)
         ? 'Pagaste en P.A. ADDI'
         : extractedTitle
-  if (!title) return []
+  // Sin señales de movimiento (ni fecha, ni monto, ni palabras de movimiento) es ruido, no una fila.
+  const hasMovementSignal = Boolean(parsedDate) || money.length > 0 || movementKeywords.test(normalizedText)
+  if (!hasMovementSignal) return []
+  if (!title && money.length === 0) return []
 
+  const isNuSource = /\bnu\b/i.test(text) || /(^|[^a-z0-9])nu([^a-z0-9]|$)/i.test(sourceFile)
   const feeAmounts = money.filter((candidate) => {
     const nearbyText = normalize(text.slice(Math.max(0, candidate.index - 30), candidate.index + candidate.raw.length + 32))
     return /\b(4xmil|gmf|gravamen)\b/.test(nearbyText)
   })
   const feeIndexes = new Set(feeAmounts.map((candidate) => candidate.index))
   const mainAmount = money.find((candidate) => !feeIndexes.has(candidate.index)) ?? feeAmounts[0]
-  if (!mainAmount) return []
+  if (!mainAmount) {
+    // El OCR no leyó el monto: se conserva la fila con el monto VACÍO para completarlo a mano.
+    const hint = classify(title || '', options.sign === 'negative' ? -1 : 1)
+    return [{
+      id: newId(),
+      date,
+      time,
+      title: title || 'Movimiento sin descripción',
+      amount: '',
+      direction: hint.direction,
+      category: hint.category,
+      incomeActivity: hint.direction === 'income' ? 'Empleo' : undefined,
+      institution: isNuSource ? 'Nu' : '',
+      account: /\bcajita\b/i.test(text) ? 'Cajita' : '',
+      annualYield: '',
+      confidence: 'low',
+      sourceFile,
+      duplicate: false,
+    }]
+  }
 
   const signedAmount = options.sign === 'positive'
     ? Math.abs(mainAmount.amount)
@@ -469,7 +492,7 @@ function parseNuRow(text: string, sourceFile: string, referenceYear: number, con
     direction: classified.direction,
     category: classified.category,
     incomeActivity: classified.direction === 'income' ? 'Empleo' : undefined,
-    institution: /\bnu\b/i.test(text) ? 'Nu' : '',
+    institution: isNuSource ? 'Nu' : '',
     account: /\bcajita\b/i.test(text) ? 'Cajita' : '',
     annualYield: '',
     confidence: rowConfidence,
@@ -487,7 +510,7 @@ function parseNuRow(text: string, sourceFile: string, referenceYear: number, con
       amount: Math.abs(fee.amount).toFixed(2),
       direction: 'expense',
       category: 'Impuesto',
-      institution: /\bnu\b/i.test(text) ? 'Nu' : '',
+      institution: isNuSource ? 'Nu' : '',
       account: '',
       annualYield: '',
       relatedTransactionId: transactions[0].id,
@@ -503,6 +526,8 @@ function parseNuRow(text: string, sourceFile: string, referenceYear: number, con
   return transactions
 }
 
+// Separadores grises (filas de Nu con fondo gris claro). Falla con fondo blanco puro
+// porque el blanco (255) queda fuera del rango 205-250: por eso hay respaldo por contenido.
 function findNuRowBounds(context: CanvasRenderingContext2D, width: number, height: number): number[] {
   const { data } = context.getImageData(0, 0, width, height)
   const dividerRows: number[] = []
@@ -530,6 +555,73 @@ function findNuRowBounds(context: CanvasRenderingContext2D, width: number, heigh
   const bounds = [0, ...dividers, height].filter((value, index, all) => index === 0 || value - all[index - 1] >= 55)
   if (bounds[bounds.length - 1] !== height) bounds.push(height)
   return bounds.length >= 3 && bounds.length <= 60 ? bounds : []
+}
+
+/**
+ * Segmenta filas por CONTENIDO (tinta oscura) en vez de por separadores grises.
+ * Funciona con fondo blanco puro y con capturas de una sola fila: en ese caso
+ * devuelve [0, height] y la imagen completa se lee como una fila.
+ * Pura a propósito: recibe los píxeles para poder probarla sin canvas.
+ */
+export function segmentContentRows(pixels: Uint8ClampedArray, width: number, height: number): number[] {
+  if (width <= 0 || height <= 0) return [0, height]
+  const minInk = Math.max(3, Math.round(width * 0.004))
+  const inked = new Array<boolean>(height).fill(false)
+  for (let y = 0; y < height; y += 1) {
+    let ink = 0
+    for (let x = 0; x < width; x += 1) {
+      const offset = (y * width + x) * 4
+      if (pixels[offset + 3] < 180) continue
+      const luminance = 0.299 * pixels[offset] + 0.587 * pixels[offset + 1] + 0.114 * pixels[offset + 2]
+      if (luminance < 175) ink += 1
+      if (ink >= minInk) break
+    }
+    inked[y] = ink >= minInk
+  }
+
+  // Bandas de texto, tolerando huecos de hasta 3px entre trazos de la misma línea.
+  const bands: { top: number; bottom: number }[] = []
+  let start = -1
+  let lastInk = -10
+  for (let y = 0; y < height; y += 1) {
+    if (!inked[y]) continue
+    if (start < 0) start = y
+    else if (y - lastInk > 3) {
+      bands.push({ top: start, bottom: lastInk })
+      start = y
+    }
+    lastInk = y
+  }
+  if (start >= 0) bands.push({ top: start, bottom: lastInk })
+
+  const useful = bands.filter((band) => band.bottom - band.top + 1 >= 6)
+  if (useful.length <= 1) return [0, height]
+
+  // Filas contiguas (título de dos líneas + fecha) se unen; las separadas por un
+  // hueco grande son movimientos distintos.
+  const heights = useful.map((band) => band.bottom - band.top + 1).sort((left, right) => left - right)
+  const median = heights[Math.floor(heights.length / 2)]
+  const mergeGap = Math.min(Math.max(Math.round(median * 0.9), 8), 46)
+
+  const groups: { top: number; bottom: number }[] = []
+  for (const band of useful) {
+    const current = groups[groups.length - 1]
+    if (current && band.top - current.bottom <= mergeGap) current.bottom = band.bottom
+    else groups.push({ ...band })
+  }
+  if (groups.length <= 1) return [0, height]
+
+  const result = [0]
+  for (let index = 0; index < groups.length - 1; index += 1) {
+    result.push(Math.round((groups[index].bottom + groups[index + 1].top) / 2))
+  }
+  result.push(height)
+  return result
+}
+
+function findContentRowBounds(context: CanvasRenderingContext2D, width: number, height: number): number[] {
+  const { data } = context.getImageData(0, 0, width, height)
+  return segmentContentRows(data, width, height)
 }
 
 // Binariza la fila para que el texto gris claro de los movimientos pendientes también se lea.
@@ -575,8 +667,13 @@ async function parseNuImage(
     const sourceContext = source.getContext('2d', { willReadFrequently: true })
     if (!sourceContext) throw new Error('El navegador no pudo preparar la imagen para OCR.')
     sourceContext.drawImage(image, 0, 0)
-    const bounds = findNuRowBounds(sourceContext, source.width, source.height)
-    if (!bounds.length) return { transactions: [], unreadRows: 0 }
+    // 1) Separadores grises (filas Nu sobre fondo gris claro).
+    // 2) Si no hay (fondo blanco puro o captura de una sola fila), se segmenta por contenido.
+    const dividerBounds = findNuRowBounds(sourceContext, source.width, source.height)
+    const bounds = dividerBounds.length >= 3
+      ? dividerBounds
+      : findContentRowBounds(sourceContext, source.width, source.height)
+    if (bounds.length < 2) return { transactions: [], unreadRows: 0 }
 
     await worker.setParameters({ tessedit_pageseg_mode: singleBlockMode })
     const rowResults: { text: string; confidence: number; sign: 'positive' | 'negative' }[] = []
