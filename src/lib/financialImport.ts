@@ -77,6 +77,45 @@ export function transactionFingerprint(
   ].join('|')
 }
 
+// H15: un retiro importado mayor al saldo disponible crearía capital fantasma en la cuenta
+// destino (el "Retiro recibido" no tendría origen). Se recorta al saldo real del lote y se
+// descarta si queda en cero. Los aportes/gastos del mismo lote ajustan el saldo en orden.
+export function capImportedWithdrawals(
+  transactions: ImportedTransaction[],
+  availableBalances: Map<string, number>,
+): ImportedTransaction[] {
+  const running = new Map(availableBalances)
+  const output: ImportedTransaction[] = []
+  for (const transaction of transactions) {
+    const accountId = transaction.investmentId
+    if (!accountId) {
+      output.push(transaction)
+      continue
+    }
+    const current = Math.max(running.get(accountId) ?? 0, 0)
+    if (transaction.direction === 'withdrawal') {
+      const requested = Number(transaction.amount)
+      if (!Number.isFinite(requested) || requested <= 0) {
+        output.push(transaction)
+        continue
+      }
+      const capped = Math.min(requested, current)
+      if (capped <= 0.005) continue
+      running.set(accountId, current - capped)
+      output.push(capped === requested ? transaction : { ...transaction, amount: String(capped) })
+      continue
+    }
+    const delta = transaction.direction === 'expense'
+      ? -Number(transaction.amount)
+      : transaction.direction === 'transfer' || transaction.direction === 'income'
+        ? Number(transaction.amount)
+        : 0
+    if (Number.isFinite(delta) && delta !== 0) running.set(accountId, Math.max(current + delta, 0))
+    output.push(transaction)
+  }
+  return output
+}
+
 function parseDate(value: string, yearFallback: number): string | undefined {
   const text = value.trim()
   let match = text.match(/\b(20\d{2})[-/.](\d{1,2})[-/.](\d{1,2})\b/)

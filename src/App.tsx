@@ -4,7 +4,7 @@ import { useHashRoute } from './hooks/useHashRoute'
 
 import { useNowTick } from './hooks/useNowTick'
 import { FinancialImportDialog } from './components/FinancialImportDialog'
-import type { ImportedTransaction } from './lib/financialImport'
+import { capImportedWithdrawals, type ImportedTransaction } from './lib/financialImport'
 import { InvestmentsShowcase } from './components/InvestmentsShowcase'
 import { Sidebar } from './sections/Sidebar'
 import { DashboardView } from './sections/DashboardView'
@@ -532,7 +532,11 @@ function App() {
   }
 
   const importTransactions = (transactions: ImportedTransaction[]) => {
-    const imported = transactions.map((transaction) => createMovement({
+    const prepared = capImportedWithdrawals(
+      transactions,
+      new Map(currentInvestments.map((investment) => [investment.id, investment.value])),
+    )
+    const imported = prepared.map((transaction) => createMovement({
       title: transaction.title.trim(),
       amount: Number(transaction.amount),
       direction: transaction.direction,
@@ -548,10 +552,10 @@ function App() {
       sourceFile: transaction.sourceFile,
     }))
     const importedMovementIds = new Map(
-      transactions.map((transaction, index) => [transaction.id, imported[index].id]),
+      prepared.map((transaction, index) => [transaction.id, imported[index].id]),
     )
     const resolvedImport = resolveAvailableAccount(investments, imported.flatMap((movement, index) => {
-      const relatedTransactionId = transactions[index].relatedTransactionId
+      const relatedTransactionId = prepared[index].relatedTransactionId
       const relatedMovementId = relatedTransactionId ? importedMovementIds.get(relatedTransactionId) : undefined
       const base = relatedMovementId ? { ...movement, relatedMovementId } : movement
       return base.direction === 'withdrawal'
@@ -573,6 +577,7 @@ function App() {
     const notes = [
       assignedCount ? `${assignedCount} movimiento(s) aplicado(s) a tus cuentas` : '',
       withdrawalCount ? `${withdrawalCount} retiro(s) descontado(s) de tus inversiones` : '',
+      transactions.length > prepared.length ? `${transactions.length - prepared.length} retiro(s) descartado(s) por superar el saldo disponible` : '',
     ].filter(Boolean)
     setFormMessage(`${imported.length} movimiento(s) importado(s)${notes.length ? `; ${notes.join('; ')}` : ''}.`)
   }
