@@ -106,7 +106,7 @@ const ReviewRow = memo(function ReviewRow({ transaction, index, related, investm
         )}
         {transaction.direction === 'transfer' && (
           <>
-            <AccountSelect label="Aporte a" value={transaction.investmentId} emptyLabel="No sumar a inversiones" accounts={investments} offerAvailable={!availableAccounts.length} onChange={(investmentId) => onChange(id, { investmentId })} />
+            <AccountSelect label="Entra a" value={transaction.investmentId} emptyLabel="No sumar a inversiones" accounts={investments} offerAvailable={!availableAccounts.length} onChange={(investmentId) => onChange(id, { investmentId })} />
             <AccountSelect label="Sale de" value={transaction.sourceInvestmentId} emptyLabel="Dinero nuevo (no resta de cuentas)" accounts={availableAccounts} onChange={(sourceInvestmentId) => onChange(id, { sourceInvestmentId })} />
             {transaction.sourceInvestmentId && (
               <span className="review-hint">Mueve dinero tuyo: resta {formatCurrency(Number(transaction.amount))} de esa cuenta y lo suma al destino. El total no cambia.</span>

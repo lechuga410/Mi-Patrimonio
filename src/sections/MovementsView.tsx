@@ -61,7 +61,7 @@ export function MovementsView({
               // Con una sola cuenta posible el aporte se asume a esa cuenta (evita guardar sin efecto).
               const defaultAccountId = direction === 'transfer' && possibleAccounts.length === 1 ? possibleAccounts[0].id : ''
               setMovementForm({ ...movementForm, direction, investmentId: defaultAccountId, destinationInvestmentId: '', sourceInvestmentId: '' })
-            }}><option value="income">Ingreso</option><option value="expense">Gasto</option>                <option value="transfer">Aporte externo</option><option value="withdrawal">Retiro de inversión</option></select></label>
+            }}><option value="income">Ingreso</option><option value="expense">Gasto</option>                <option value="transfer">Aporte a una cuenta</option><option value="withdrawal">Retiro de inversión</option></select></label>
           </div>
                           {movementForm.direction === 'withdrawal' && <div className="form-row">
                             <label>Retirar de<select required value={movementForm.investmentId} onChange={(event) => setMovementForm({ ...movementForm, investmentId: event.target.value })}><option value="">Selecciona una inversión</option>{currentInvestments.filter((investment) => investment.type !== 'Disponible').map((investment) => <option key={investment.id} value={investment.id}>{investment.name} · {formatCurrency(investment.value)}</option>)}</select></label>
@@ -69,13 +69,15 @@ export function MovementsView({
                           </div>}
                           {movementForm.direction === 'expense' && <label>Pagado desde (opcional)<select value={movementForm.investmentId} onChange={(event) => setMovementForm({ ...movementForm, investmentId: event.target.value })}><option value="">No descontar de cuentas</option>{!currentInvestments.some((investment) => investment.type === 'Disponible') && <option value={AVAILABLE_ACCOUNT_ID}>Dinero disponible (cuenta de ahorros) · nueva</option>}{currentInvestments.map((investment) => <option key={investment.id} value={investment.id}>{investment.name} · {formatCurrency(investment.value)}</option>)}</select></label>}
                           {movementForm.direction === 'transfer' && (
-            <label>Aporte a (opcional)<select value={movementForm.investmentId} onChange={(event) => setMovementForm({ ...movementForm, investmentId: event.target.value })}><option value="">No sumar a inversiones</option>{currentInvestments.filter((investment) => !isAvailableAccount(investment)).map((investment) => <option key={investment.id} value={investment.id}>{investment.name} · {formatCurrency(investment.value)}</option>)}</select>
+            <label>Entra a (opcional)<select value={movementForm.investmentId} onChange={(event) => setMovementForm({ ...movementForm, investmentId: event.target.value })}><option value="">No sumar a inversiones</option>{currentInvestments.filter((investment) => !isAvailableAccount(investment)).map((investment) => <option key={investment.id} value={investment.id}>{investment.name} · {formatCurrency(investment.value)}</option>)}</select>
               {!movementForm.investmentId && <span className="review-hint review-hint-warning">Sin cuenta asignada, este aporte no cambia ningún saldo.</span>}
             </label>
           )}
           {movementForm.direction === 'transfer' && (
             <label>Sale de (opcional)<select value={movementForm.sourceInvestmentId} onChange={(event) => setMovementForm({ ...movementForm, sourceInvestmentId: event.target.value })}><option value="">Dinero nuevo (no resta de cuentas)</option>{currentInvestments.filter(isAvailableAccount).map((investment) => <option key={investment.id} value={investment.id}>{investment.name} · {formatCurrency(investment.value)}</option>)}</select>
-              {movementForm.sourceInvestmentId && <span className="review-hint">Mueve dinero tuyo: resta de esa cuenta y lo suma al destino. El total no cambia.</span>}
+              {movementForm.sourceInvestmentId
+                ? <span className="review-hint">Mueve dinero tuyo: resta de esa cuenta y lo suma al destino. El total no cambia.</span>
+                : <span className="review-hint">Si el dinero ya estaba en una de tus cuentas, elígela aquí para moverlo en vez de sumarlo.</span>}
             </label>
           )}
           {movementForm.direction === 'income' && <label>Llega a<select value={movementForm.investmentId} onChange={(event) => setMovementForm({ ...movementForm, investmentId: event.target.value })}><option value="">Dinero disponible (por defecto)</option><option value="none">No sumar a cuentas</option>{currentInvestments.filter((investment) => investment.type !== 'Disponible').map((investment) => <option key={investment.id} value={investment.id}>{investment.name} · {formatCurrency(investment.value)}</option>)}</select></label>}
