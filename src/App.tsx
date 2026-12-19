@@ -1,5 +1,7 @@
-import { type FormEvent, useCallback, useEffect, useMemo, useState } from 'react'
-import { useHashRoute } from './hooks/useHashRoute'
+import { type FormEvent, useCallback, useEffect, useMemo, useState } from 'react'
+
+import { useHashRoute } from './hooks/useHashRoute'
+
 import { useNowTick } from './hooks/useNowTick'
 import { FinancialImportDialog } from './components/FinancialImportDialog'
 import type { ImportedTransaction } from './lib/financialImport'
@@ -11,7 +13,7 @@ import { NewInvestmentView } from './sections/NewInvestmentView'
 import { MovementsView } from './sections/MovementsView'
 import { withYieldChange } from './lib/yieldRates'
 import { parseCopAmount } from './lib/currencyInput'
-import { calculateInvestmentHistory, calculateInvestmentPerformance, withCurrentInvestmentPerformance } from './lib/investmentPerformance'
+import { calculateInvestmentHistory, calculateInvestmentPerformance } from './lib/investmentPerformance'
 import { affectsInvestment, resolveIncomeAccountId, signedFlowAmount, WITHDRAWAL_CATEGORY, WITHDRAWAL_RECEIVED_CATEGORY } from './lib/investmentFlows'
 import {
   appendDailyInterestSnapshots,
@@ -52,19 +54,32 @@ import './styles/index.css'
 const colors = ['#2459a6', '#557fc1', '#6b78b9', '#3182ce', '#8296b2', '#3d668f']
 
 function App() {
-  const [isImportOpen, setIsImportOpen] = useState(false)
-  const [investments, setInvestments] = useState<Investment[]>(() => loadCollection(STORAGE_KEY, investmentExamples))
-  const [movements, setMovements] = useState<Movement[]>(() => loadCollection(MOVEMENTS_STORAGE_KEY, movementExamples))
-  const [dailyInterestHistory, setDailyInterestHistory] = useState<DailyInterestSnapshot[]>(loadDailyInterestHistory)
-  const [patrimonialGoals, setPatrimonialGoals] = useState<PatrimonialGoal[]>(loadPatrimonialGoals)
-  const now = useNowTick(useCallback((key: string) => {
-    if (key === STORAGE_KEY) setInvestments(loadCollection(STORAGE_KEY, investmentExamples))
-    if (key === MOVEMENTS_STORAGE_KEY) setMovements(loadCollection(MOVEMENTS_STORAGE_KEY, movementExamples))
-    if (key === DAILY_INTEREST_STORAGE_KEY) setDailyInterestHistory(loadDailyInterestHistory())
-  }, []))
-  const { route, setRoute } = useHashRoute()
-  const activeSection = route.section
-
+  const [isImportOpen, setIsImportOpen] = useState(false)
+
+  const [investments, setInvestments] = useState<Investment[]>(() => loadCollection(STORAGE_KEY, investmentExamples))
+
+  const [movements, setMovements] = useState<Movement[]>(() => loadCollection(MOVEMENTS_STORAGE_KEY, movementExamples))
+
+  const [dailyInterestHistory, setDailyInterestHistory] = useState<DailyInterestSnapshot[]>(loadDailyInterestHistory)
+
+  const [patrimonialGoals, setPatrimonialGoals] = useState<PatrimonialGoal[]>(loadPatrimonialGoals)
+
+  const now = useNowTick(useCallback((key: string) => {
+
+    if (key === STORAGE_KEY) setInvestments(loadCollection(STORAGE_KEY, investmentExamples))
+
+    if (key === MOVEMENTS_STORAGE_KEY) setMovements(loadCollection(MOVEMENTS_STORAGE_KEY, movementExamples))
+
+    if (key === DAILY_INTEREST_STORAGE_KEY) setDailyInterestHistory(loadDailyInterestHistory())
+
+  }, []))
+
+  const { route, setRoute } = useHashRoute()
+
+  const activeSection = route.section
+
+
+
   const [period, setPeriod] = useState(6)
   const [historyFilter, setHistoryFilter] = useState<'all' | 'income' | 'expense'>('all')
   const [balanceChartHorizon, setBalanceChartHorizon] = useState<ChartHorizon>('all')
@@ -148,12 +163,10 @@ function App() {
   )
   const currentInvestments = useMemo(
     () => investments.map((investment) => {
-      const performance = investmentPerformances.get(investment.id)
-      return performance
-        ? { ...investment, value: performance.currentValue, growth: performance.earned, monthlyIncome: performance.monthlyEstimate }
-        : withCurrentInvestmentPerformance(investment, movements, now)
+      const performance = investmentPerformances.get(investment.id)!
+      return { ...investment, value: performance.currentValue, growth: performance.earned, monthlyIncome: performance.monthlyEstimate }
     }),
-    [investments, investmentPerformances, movements, now],
+    [investments, investmentPerformances],
   )
   const summary = useMemo(() => calculatePortfolioSummary(currentInvestments), [currentInvestments])
   const incomeSuggestion = useMemo(() => suggestMonthlyIncome(movements), [movements])

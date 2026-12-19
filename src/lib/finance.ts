@@ -1,4 +1,4 @@
-import type { Investment, Movement, PeriodBreakdown, PortfolioEvent, PortfolioProjection, PortfolioSummary } from '../types'
+import type { Investment, Movement, PeriodBreakdown, PortfolioSummary } from '../types'
 import { isAvailableAccount } from './investmentFlows'
 
 export const STORAGE_KEY = 'rastreo-patrimonial-v1'
@@ -68,32 +68,6 @@ export function calculatePortfolioSummary(investments: Investment[]): PortfolioS
   }
 }
 
-export function buildPortfolioTimeline(investments: Investment[], movements: Movement[]): PortfolioEvent[] {
-  const investmentEvents: PortfolioEvent[] = investments.map((investment) => ({
-    id: `investment-${investment.id}`,
-    title: `${investment.name} · ${investment.institution}`,
-    date: investment.date,
-    amount: Math.abs(investment.value),
-    direction: 'income',
-    category: investment.status === 'real' ? 'Patrimonio real' : 'Patrimonio estimado',
-    source: 'investment',
-  }))
-
-  const movementEvents: PortfolioEvent[] = movements.map((movement) => ({
-    id: movement.id,
-    title: movement.title,
-    date: movement.date,
-    amount: movement.amount,
-    direction: movement.direction,
-    category: movement.category,
-    source: 'movement',
-  }))
-
-  return [...investmentEvents, ...movementEvents].sort(
-    (left, right) => new Date(right.date).getTime() - new Date(left.date).getTime(),
-  )
-}
-
 export function calculateMovementSummary(movements: Movement[]) {
   const income = movements
     .filter((movement) => movement.direction === 'income')
@@ -139,43 +113,6 @@ export function buildPeriodBreakdown(movements: Movement[], months: number = 6, 
       { label, income: 0, expense: 0, net: 0 },
     )
   }).map((item) => ({ ...item, net: item.income - item.expense }))
-}
-
-export function calculateEstimatedInvestment(investment: Investment) {
-  const annualReturn = (investment.value * investment.annualYield) / 100
-  const monthlyReturn = annualReturn / 12
-  const dailyReturn = annualReturn / 365
-
-  return {
-    annualReturn,
-    monthlyReturn,
-    dailyReturn,
-    projectedValue: investment.value + investment.growth,
-  }
-}
-
-export function buildPortfolioProjection(
-  currentValue: number,
-  targetValue: number,
-  monthlyContribution: number,
-  monthlyNet: number,
-): PortfolioProjection {
-  const safeCurrent = Math.max(currentValue, 0)
-  const safeTarget = Math.max(targetValue, 0)
-  const safeMonthlyContribution = Math.max(monthlyContribution, 0)
-  const baseMonthly = safeMonthlyContribution > 0 ? safeMonthlyContribution : Math.max(monthlyNet, 0)
-  const gap = Math.max(safeTarget - safeCurrent, 0)
-  const projectedValue = safeCurrent + baseMonthly * 12
-  const monthsToTarget = gap > 0 && baseMonthly > 0 ? Math.ceil(gap / baseMonthly) : 0
-
-  return {
-    current: safeCurrent,
-    target: safeTarget,
-    gap,
-    monthlyContribution: baseMonthly,
-    projectedValue,
-    monthsToTarget,
-  }
 }
 
 export function createInvestment(input: {

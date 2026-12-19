@@ -43,16 +43,6 @@ export interface Movement {
   sourceFile?: string
 }
 
-export interface PortfolioEvent {
-  id: string
-  title: string
-  date: string
-  amount: number
-  direction: 'income' | 'expense' | 'transfer' | 'withdrawal'
-  category: string
-  source: 'movement' | 'investment'
-}
-
 export interface PeriodBreakdown {
   label: string
   income: number
@@ -68,15 +58,6 @@ export interface PortfolioSummary {
   invested: number
   available: number
   annualPerformance: number
-}
-
-export interface PortfolioProjection {
-  current: number
-  target: number
-  gap: number
-  monthlyContribution: number
-  projectedValue: number
-  monthsToTarget: number
 }
 
 export interface TrendPoint {
