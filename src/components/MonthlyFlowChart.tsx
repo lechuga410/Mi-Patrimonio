@@ -1,3 +1,5 @@
+import { useMemo } from 'react'
+import type { CSSProperties } from 'react'
 import { useChartTooltip } from './ChartTooltip'
 import type { TooltipContent } from './ChartTooltip'
 import type { Movement, PeriodBreakdown } from '../types'
@@ -20,6 +22,23 @@ const BLUE = '#4c86c6'
 export function MonthlyFlowChart({ months, movements, now }: MonthlyFlowChartProps) {
   const { containerRef, show, hide, tooltip } = useChartTooltip<HTMLDivElement>()
   const maxAmount = Math.max(...months.flatMap((item) => [item.income, item.expense]), 1)
+
+  // Nubes: aparecen en un rango vertical aleatorio, más densas abajo y más tenues arriba
+  // (la atmósfera se va acabando), y viajan de izquierda a derecha a distinta velocidad.
+  const clouds = useMemo(
+    () => Array.from({ length: 13 }, (_, id) => {
+      const top = 3 + Math.random() * 72
+      return {
+        id,
+        top,
+        size: 70 + Math.random() * 150,
+        duration: 52 + Math.random() * 58,
+        delay: -Math.random() * 80,
+        opacity: Math.max(0.14, 0.6 - (top / 100) * 0.42),
+      }
+    }),
+    [],
+  )
 
   const contentFor = (month: PeriodBreakdown, index: number): TooltipContent => {
     const date = new Date(now.getFullYear(), now.getMonth() - (months.length - 1 - index), 1)
@@ -59,7 +78,20 @@ export function MonthlyFlowChart({ months, movements, now }: MonthlyFlowChartPro
   }
 
   return (
-    <div className="flow-chart" ref={containerRef} style={{ gridTemplateColumns: `repeat(${months.length}, minmax(0, 1fr))` }}>
+    <div className="flow-stage">
+      <div className="flow-space" aria-hidden="true" />
+      <div className="flow-stars" aria-hidden="true" />
+      {clouds.map((cloud) => (
+        <span
+          key={cloud.id}
+          className="flow-cloud-track"
+          aria-hidden="true"
+          style={{ '--top': `${cloud.top}%`, '--dur': `${cloud.duration}s`, '--delay': `${cloud.delay}s` } as CSSProperties}
+        >
+          <i className="flow-cloud" style={{ '--size': `${cloud.size}px`, '--op': cloud.opacity } as CSSProperties} />
+        </span>
+      ))}
+      <div className="flow-chart" ref={containerRef} style={{ gridTemplateColumns: `repeat(${months.length}, minmax(0, 1fr))` }}>
       {months.map((month, index) => {
         const content = contentFor(month, index)
         return (
@@ -83,6 +115,8 @@ export function MonthlyFlowChart({ months, movements, now }: MonthlyFlowChartPro
         )
       })}
       {tooltip}
+      </div>
+      <div className="flow-mist" aria-hidden="true" />
     </div>
   )
 }
