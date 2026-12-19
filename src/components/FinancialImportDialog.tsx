@@ -1,7 +1,7 @@
 import { memo, useCallback, useMemo, useRef, useState } from 'react'
 import type { ChangeEvent, DragEvent } from 'react'
 import type { Investment, Movement } from '../types'
-import { AVAILABLE_ACCOUNT_ID } from '../lib/investmentFlows'
+import { AVAILABLE_ACCOUNT_ID, matchDestinationAccountId } from '../lib/investmentFlows'
 import {
   isSupportedFinancialFile,
   parseFinancialFile,
@@ -105,7 +105,12 @@ const ReviewRow = memo(function ReviewRow({ transaction, index, related, investm
           <label className="review-account"><span>Actividad</span><input required list={`import-income-activities-${id}`} value={transaction.incomeActivity ?? 'Empleo'} onChange={(event) => onChange(id, { incomeActivity: event.target.value })} placeholder="Ej. Empleo" /><datalist id={`import-income-activities-${id}`}>{incomeActivities.map((activity) => <option key={activity} value={activity} />)}</datalist></label>
         )}
         {transaction.direction === 'transfer' && (
-          <AccountSelect label="Aporte a" value={transaction.investmentId} emptyLabel="No sumar a inversiones" accounts={investments} offerAvailable={!availableAccounts.length} onChange={(investmentId) => onChange(id, { investmentId })} />
+          <>
+            <AccountSelect label="Aporte a" value={transaction.investmentId} emptyLabel="No sumar a inversiones" accounts={investments} offerAvailable={!availableAccounts.length} onChange={(investmentId) => onChange(id, { investmentId })} />
+            {!transaction.investmentId && (
+              <span className="review-hint review-hint-warning">Sin cuenta asignada, este aporte no cambia ningún saldo. Elige la cuenta que lo recibe.</span>
+            )}
+          </>
         )}
         {transaction.direction === 'withdrawal' && (
           <>
@@ -206,13 +211,15 @@ export function FinancialImportDialog({
           for (const transaction of result.transactions) {
             const duplicate = existingFingerprints.has(transactionFingerprint(transaction))
               || nextTransactions.some((item) => transactionFingerprint(item) === transactionFingerprint(transaction))
-            const isNuCajitaContribution = transaction.direction === 'transfer'
-              && /\b(cajita|bolsillo)\b/i.test(transaction.title)
             const isNuCajitaWithdrawal = transaction.direction === 'withdrawal'
               && /\b(cajita|bolsillo)\b/i.test(transaction.title)
             const availableAccounts = investments.filter(isAvailableAccount)
-            const matchedInvestment = isNuCajitaContribution
-              ? investments.find(matchesNu)
+            // El aporte busca su cuenta por nombre (o la única cuenta posible), no solo por "nu|cajita".
+            const contributionAccountId = transaction.direction === 'transfer'
+              ? matchDestinationAccountId(investments, `${transaction.title} ${transaction.account ?? ''}`, transaction.institution)
+              : undefined
+            const matchedInvestment = contributionAccountId
+              ? investments.find((investment) => investment.id === contributionAccountId)
               : isNuCajitaWithdrawal
                 ? investments.find((investment) => !isAvailableAccount(investment) && matchesNu(investment))
                 : undefined

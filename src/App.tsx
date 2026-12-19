@@ -591,8 +591,13 @@ function App() {
     setIsImportOpen(false)
     const withdrawalCount = importedWithRelations.filter((movement) => movement.direction === 'withdrawal' && movement.investmentId).length
     const assignedCount = importedWithRelations.filter((movement) => movement.investmentId && movement.direction !== 'withdrawal' && movement.category !== WITHDRAWAL_RECEIVED_CATEGORY).length
+    const unassigned = importedWithRelations.filter((movement) =>
+      !movement.investmentId
+      && (movement.direction === 'transfer' || movement.direction === 'expense'),
+    ).length
     const notes = [
       assignedCount ? `${assignedCount} movimiento(s) aplicado(s) a tus cuentas` : '',
+      unassigned ? `${unassigned} sin cuenta asignada (no cambiaron saldos): asígnala al importar` : '',
       withdrawalCount ? `${withdrawalCount} retiro(s) descontado(s) de tus inversiones` : '',
       transactions.length > prepared.length ? `${transactions.length - prepared.length} retiro(s) descartado(s) por superar el saldo disponible` : '',
     ].filter(Boolean)

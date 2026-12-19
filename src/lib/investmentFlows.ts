@@ -30,3 +30,32 @@ export function resolveIncomeAccountId(
   if (chosen) return chosen
   return investments.find(isAvailableAccount)?.id ?? AVAILABLE_ACCOUNT_ID
 }
+
+const normalizeWords = (value: string) =>
+  value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()
+
+/**
+ * Cuenta que RECIBE un aporte (dirección 'transfer').
+ * Coincide por palabras del nombre de la cuenta (≥3 letras) contra la descripción del
+ * movimiento; si no hay coincidencia y solo existe una cuenta posible, la usa: un aporte
+ * tiene que entrar a alguna. Nunca devuelve una cuenta de tipo "disponible".
+ */
+export function matchDestinationAccountId(
+  investments: Investment[],
+  text: string,
+  institution?: string,
+): string | undefined {
+  const candidates = investments.filter((investment) => !isAvailableAccount(investment))
+  if (!candidates.length) return undefined
+  const haystack = normalizeWords(`${text} ${institution ?? ''}`)
+  if (!haystack) return candidates.length === 1 ? candidates[0].id : undefined
+
+  let best: { id: string; score: number } | undefined
+  for (const candidate of candidates) {
+    const words = normalizeWords(candidate.name).split(' ').filter((word) => word.length >= 3)
+    const score = words.reduce((total, word) => (haystack.includes(word) ? total + word.length : total), 0)
+    if (score > 0 && (!best || score > best.score)) best = { id: candidate.id, score }
+  }
+  if (best) return best.id
+  return candidates.length === 1 ? candidates[0].id : undefined
+}
