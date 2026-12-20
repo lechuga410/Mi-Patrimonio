@@ -1,6 +1,7 @@
 // Barra lateral de navegación (extraído de src/App.tsx sin cambios de comportamiento).
 
 import { NavIcon } from '../components/NavIcon'
+import { ProfessionCrew } from '../components/ProfessionCrew'
 import { sections } from '../lib/sections'
 import type { SectionId } from '../lib/navigation'
 
@@ -52,6 +53,7 @@ export function Sidebar({ activeSection, navigateTo, onOpenImport, onExport, has
             <path className="hg-pillar" d="M6.500 8v40M33.500 8v40" />
           </svg>
         </button>
+        <ProfessionCrew compact />
         <div className="brand-actions" aria-label="Acciones de documentos">
           <button type="button" className="button button-primary import-trigger" onClick={onOpenImport}>
             <span aria-hidden="true">↓</span> Importar documentos
