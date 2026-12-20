@@ -45,6 +45,7 @@ import {
 } from './lib/finance'
 import type { Investment, Movement } from './types'
 import { formatLocalDate, formatLocalDateTime, dateBeforeMonths, formatPreciseCurrency } from './lib/format'
+import { queueRemoteSave } from './lib/remoteState'
 import { MIN_CHART_SPAN_MS, horizonStart, dailyInterestRangeFor, type ChartHorizon, type DailyInterestHorizon } from './lib/chartRanges'
 import { loadCollection, investmentExamples, movementExamples } from './lib/collections'
 import { applyValueDeltas, movementsToDelete, withDepositSource, withWithdrawalReceipt, resolveAvailableAccount } from './lib/investmentOps'
@@ -148,6 +149,17 @@ function App() {
       return () => window.clearTimeout(timeout)
     }
   }, [dailyInterestWithAppendedSnapshots])
+
+  // Guardado en la base de datos: cada cambio se envía al puente /api/state con un
+  // pequeño retardo que agrupa las ráfagas (registrar un movimiento toca varias listas).
+  useEffect(() => {
+    queueRemoteSave({
+      investments,
+      movements,
+      goals: patrimonialGoals,
+      dailyInterest: dailyInterestWithAppendedSnapshots,
+    })
+  }, [investments, movements, patrimonialGoals, dailyInterestWithAppendedSnapshots])
 
   useEffect(() => {
     const migrated = migrateIncomeActivities(movements)

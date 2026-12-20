@@ -10,6 +10,7 @@ import { MonthlyFlowChart } from '../components/MonthlyFlowChart'
 import { PortfolioBars } from '../components/PortfolioBars'
 import { formatCurrency } from '../lib/format'
 import { defaultWorkProfile, loadWorkProfile, saveWorkProfile } from '../lib/workProfile'
+import { queueRemoteSave } from '../lib/remoteState'
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import type { IncomeActivityShare } from '../lib/finance'
@@ -76,6 +77,7 @@ export function DashboardView({
 
   useEffect(() => {
     saveWorkProfile(workProfile)
+    queueRemoteSave({ workProfile })
   }, [workProfile])
 
   const totalPatrimonyBase = summary.totalPatrimonio

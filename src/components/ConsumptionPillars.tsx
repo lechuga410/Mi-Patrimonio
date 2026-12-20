@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { CSSProperties } from 'react'
 import { parseCopAmount } from '../lib/currencyInput'
+import { queueRemoteSave } from '../lib/remoteState'
 
 interface ConsumptionPillarsProps {
   monthlyIncome: number
@@ -67,11 +68,13 @@ export function ConsumptionPillars({ monthlyIncome }: ConsumptionPillarsProps) {
   const [pillars, setPillars] = useState<Pillar[]>(loadPillars)
 
   useEffect(() => {
+    const plain = pillars.map(({ id, amount }) => ({ id, amount }))
     try {
-      globalThis.localStorage?.setItem(STORAGE_KEY, JSON.stringify(pillars.map(({ id, amount }) => ({ id, amount }))))
+      globalThis.localStorage?.setItem(STORAGE_KEY, JSON.stringify(plain))
     } catch {
       // sin almacenamiento: la vista sigue funcionando
     }
+    queueRemoteSave({ pillars: plain })
   }, [pillars])
 
   const income = monthlyIncome > 0 ? monthlyIncome : 0

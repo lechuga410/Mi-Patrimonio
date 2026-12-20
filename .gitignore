@@ -25,3 +25,8 @@ dist-ssr
 
 # Hermes workspace (planes locales)
 .hermes/
+
+# Variables de entorno (nunca subir)
+.env.local
+.env
+.env*.local
