@@ -772,10 +772,11 @@
    deforma horizontalmente. Se limita el ancho y se sube la altura para que la
    relación de escala x/y quede ≈ 1 (texto legible y curva con presencia). */
 @media (min-width: 1700px) {
-  .investment-growth-chart > svg { max-width: 1570px; height: 300px; margin: 0 auto; }
-  .capital-yield-chart > svg { max-width: 1570px; height: 300px; margin: 0 auto; }
-  .daily-interest-chart > svg { max-width: 1520px; height: 320px; margin: 0 auto; }
-  .long-term-projection-chart > svg { max-width: 1510px; height: 310px; margin: 0 auto; }
+  /* Los gráficos de inversión se dibujan en píxeles reales: llenan el panel sin deformar el texto. */
+  .investment-growth-chart > svg,
+  .capital-yield-chart > svg,
+  .daily-interest-chart > svg,
+  .long-term-projection-chart > svg { max-width: none; margin: 0; }
 
   .flow-chart { max-width: 2000px; margin-left: auto; margin-right: auto; }
   .month-bars { width: min(100%, 64px); }
@@ -2065,3 +2066,31 @@
 @media (prefers-reduced-motion: reduce) {
   .flow-cloud-track { animation: none; }
 }
+
+
+/* ===== Tasa de ahorro: selector de temporalidad ===== */
+.savings-horizon {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+
+.savings-horizon-label {
+  color: #6c8199;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.savings-horizon-period {
+  color: #334b61;
+  font-size: 11.5px;
+  font-weight: 600;
+  text-transform: capitalize;
+}
+
+.savings-horizon .chart-horizon-options { flex-wrap: wrap; }

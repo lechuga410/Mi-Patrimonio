@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useChartTooltip } from './ChartTooltip'
 import type { TooltipContent } from './ChartTooltip'
 import type { Movement } from '../types'
-import { savingsMaxStart } from '../lib/chartRanges'
+import { SAVINGS_HORIZONS, buildMonthlySeries, savingsWindowStats, seriesFor } from '../lib/savingsSeries'
+import type { SavingsHorizon, SavingsPoint } from '../lib/savingsSeries'
 
 interface SavingsRateChartProps {
   movements: Movement[]
@@ -10,17 +11,6 @@ interface SavingsRateChartProps {
   onRegister: () => void
 }
 
-interface MonthPoint {
-  key: string
-  label: string
-  income: number
-  expense: number
-  cumIncome: number
-  cumSavings: number
-}
-
-const WINDOW = 12
-const PAD_MONTHS = 12
 // El SVG se dibuja en PÍXELES del panel (escala 1:1): así el texto y las líneas
 // mantienen su tamaño real a cualquier ancho y el gráfico llena el panel completo.
 const DEFAULT_PLOT = { width: 760, height: 250 }
@@ -37,59 +27,14 @@ const compact = (amount: number) =>
 
 const clamp = (value: number, min: number, max: number) => Math.min(Math.max(value, min), max)
 
-const monthKey = (date: Date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`
-
-function buildSeries(movements: Movement[], now: Date): { points: MonthPoint[]; nowIndex: number } {
-  const flows = movements.filter((movement) => movement.direction === 'income' || movement.direction === 'expense')
-  if (!flows.length) return { points: [], nowIndex: 0 }
-  const firstKey = flows.reduce((min, movement) => (movement.date.slice(0, 7) < min ? movement.date.slice(0, 7) : min), monthKey(now))
-  const [fy, fm] = firstKey.split('-').map(Number)
-  const span = (now.getFullYear() - fy) * 12 + (now.getMonth() + 1 - fm) + 1
-  const monthsBack = Math.max(span, WINDOW) - 1 + PAD_MONTHS
-  const total = monthsBack + 1 + PAD_MONTHS
-
-  const sums = new Map<string, { income: number; expense: number }>()
-  flows.forEach((movement) => {
-    const key = movement.date.slice(0, 7)
-    const entry = sums.get(key) ?? { income: 0, expense: 0 }
-    if (movement.direction === 'income') entry.income += movement.amount
-    else entry.expense += movement.amount
-    sums.set(key, entry)
-  })
-
-  const windowStart = new Date(now.getFullYear(), now.getMonth() - monthsBack, 1)
-  const startKey = monthKey(windowStart)
-  let cumIncome = 0
-  let cumSavings = 0
-  sums.forEach((entry, key) => {
-    if (key < startKey) {
-      cumIncome += entry.income
-      cumSavings += entry.income - entry.expense
-    }
-  })
-
-  const points = Array.from({ length: total }, (_, index) => {
-    const date = new Date(windowStart.getFullYear(), windowStart.getMonth() + index, 1)
-    const key = monthKey(date)
-    const entry = sums.get(key) ?? { income: 0, expense: 0 }
-    cumIncome += entry.income
-    cumSavings += entry.income - entry.expense
-    return {
-      key,
-      label: date.toLocaleDateString('es-CO', { month: 'short' }).replace('.', ''),
-      income: entry.income,
-      expense: entry.expense,
-      cumIncome,
-      cumSavings,
-    }
-  })
-  return { points, nowIndex: monthsBack }
-}
-
 export function SavingsRateChart({ movements, now, onRegister }: SavingsRateChartProps) {
   const { containerRef, show, hide, tooltip } = useChartTooltip<HTMLDivElement>()
-  const { points: all, nowIndex } = useMemo(() => buildSeries(movements, now), [movements, now])
+  const [horizon, setHorizon] = useState<SavingsHorizon>('1')
   const [plot, setPlot] = useState(DEFAULT_PLOT)
+
+  // Serie histórica completa: sirve para el pico histórico y para saber si hay datos.
+  const history = useMemo(() => buildMonthlySeries(movements, now, 'all'), [movements, now])
+  const series = useMemo(() => seriesFor(movements, now, horizon), [movements, now, horizon])
 
   useEffect(() => {
     const node = containerRef.current
@@ -105,37 +50,7 @@ export function SavingsRateChart({ movements, now, onRegister }: SavingsRateChar
     return () => observer.disconnect()
   }, [containerRef])
 
-  // Geometría en las dimensiones reales medidas (el resto del cálculo no cambia).
-  const W = plot.width
-  const H = plot.height
-  const maxStart = savingsMaxStart(all.length, WINDOW, nowIndex)
-  const [viewStart, setViewStart] = useState<number | undefined>()
-  const startRef = useRef(0)
-  const wheelRef = useRef<HTMLDivElement>(null)
-  const start = clamp(viewStart ?? nowIndex - WINDOW + 1, 0, maxStart)
-
-  useEffect(() => {
-    startRef.current = start
-    const node = wheelRef.current
-    if (!node) return undefined
-    let carry = 0
-    const onWheel = (event: WheelEvent) => {
-      const delta = Math.abs(event.deltaX) > Math.abs(event.deltaY) ? event.deltaX : event.deltaY
-      carry += delta
-      const steps = Math.trunc(carry / 60)
-      const target = clamp(startRef.current + steps, 0, maxStart)
-      if (steps !== 0) carry -= steps * 60
-      if (target === startRef.current && (delta < 0 ? startRef.current === 0 : startRef.current === maxStart)) return
-      event.preventDefault()
-      if (target !== startRef.current) setViewStart(target)
-    }
-    node.addEventListener('wheel', onWheel, { passive: false })
-    return () => node.removeEventListener('wheel', onWheel)
-  })
-
-  const series = all.slice(start, start + WINDOW)
-
-  if (!all.length) {
+  if (!history.length) {
     return (
       <div className="empty-chart">
         <span className="empty-chart-icon">↗</span>
@@ -146,18 +61,20 @@ export function SavingsRateChart({ movements, now, onRegister }: SavingsRateChar
     )
   }
 
-  const last = all[nowIndex]
-  const rate = last.cumIncome > 0 ? (last.cumSavings / last.cumIncome) * 100 : 0
-  const globalPeakIndex = all.slice(0, nowIndex + 1).reduce((best, point, index, list) => (point.cumSavings > list[best].cumSavings ? index : best), 0)
-  const peak = all[globalPeakIndex]
-  const atPeak = globalPeakIndex === nowIndex
-  const peakIndex = globalPeakIndex - start
-  const peakVisible = peakIndex >= 0 && peakIndex < series.length
-  const nowVisible = nowIndex - start >= 0 && nowIndex - start < series.length
-  const atNow = start === clamp(nowIndex - WINDOW + 1, 0, maxStart)
-  const firstLabel = new Date(Number(series[0].key.slice(0, 4)), Number(series[0].key.slice(5, 7)) - 1, 1)
-  const lastLabel = new Date(Number(series[series.length - 1].key.slice(0, 4)), Number(series[series.length - 1].key.slice(5, 7)) - 1, 1)
-  const rangeLabel = `${firstLabel.toLocaleDateString('es-CO', { month: 'short', year: 'numeric' })} – ${lastLabel.toLocaleDateString('es-CO', { month: 'short', year: 'numeric' })}`
+  const W = plot.width
+  const H = plot.height
+  const stats = savingsWindowStats(series)
+  const last = series[series.length - 1] ?? history[history.length - 1]
+  const historical = history[history.length - 1]
+  const peak = history.reduce((best, point) => (point.cumSavings > best.cumSavings ? point : best), history[0])
+  const atPeak = peak.cumSavings <= historical.cumSavings
+
+  const periodLabel = horizon === '1'
+    ? now.toLocaleDateString('es-CO', { month: 'long', year: 'numeric' })
+    : horizon === 'all'
+      ? 'todo el historial'
+      : `últimos ${horizon} meses`
+  const accumulatedHint = horizon === '1' ? 'del mes en curso' : horizon === 'all' ? 'acumulado hasta hoy' : `acumulado en ${periodLabel}`
 
   const maxY = Math.max(...series.flatMap((point) => [point.cumIncome, point.cumSavings]), 1)
   const minY = Math.min(0, ...series.map((point) => point.cumSavings))
@@ -165,7 +82,7 @@ export function SavingsRateChart({ movements, now, onRegister }: SavingsRateChar
   const x = (index: number) => PAD.left + (index / Math.max(series.length - 1, 1)) * (W - PAD.left - PAD.right)
   const y = (value: number) => PAD.top + (1 - (value - minY) / range) * (H - PAD.top - PAD.bottom)
   // Curva suave (Catmull-Rom → bézier): los MISMOS datos, trazo orgánico.
-  const smooth = (pick: (point: MonthPoint) => number) => {
+  const smooth = (pick: (point: SavingsPoint) => number) => {
     const points = series.map((point, index) => ({ x: x(index), y: y(pick(point)) }))
     if (!points.length) return ''
     if (points.length === 1) return `M${points[0].x.toFixed(1)},${points[0].y.toFixed(1)}`
@@ -189,11 +106,30 @@ export function SavingsRateChart({ movements, now, onRegister }: SavingsRateChar
   const savingsArea = `${savingsLine} L${x(series.length - 1).toFixed(1)},${baseline.toFixed(1)} L${x(0).toFixed(1)},${baseline.toFixed(1)} Z`
   const tickValues = Array.from({ length: 5 }, (_, index) => minY + (range * index) / 4)
 
-  const contentFor = (point: MonthPoint): TooltipContent => {
-    const monthRate = point.income > 0 ? ((point.income - point.expense) / point.income) * 100 : undefined
+  const contentFor = (point: SavingsPoint): TooltipContent => {
+    const periodRate = point.income > 0 ? ((point.income - point.expense) / point.income) * 100 : undefined
     const accRate = point.cumIncome > 0 ? (point.cumSavings / point.cumIncome) * 100 : 0
     return {
-      title: new Date(Number(point.key.slice(0, 4)), Number(point.key.slice(5, 7)) - 1, 1).toLocaleDateString('es-CO', { month: 'long', year: 'numeric' }),
+      title: point.title,
+      subtitle: horizon === '1' ? 'Día del mes en curso' : 'Acumulado hasta este mes',
+      valueLabel: 'Tasa de ahorro acumulada',
+      value: `${accRate.toFixed(0)}%`,
+      rows: [
+        { label: 'Ingresos acumulados', value: currency(point.cumIncome), color: SLATE },
+        { label: 'Ahorro acumulado', value: currency(point.cumSavings), color: SAVED },
+        { label: 'Ingresos del día', value: currency(point.income), color: SLATE },
+        { label: 'Gastos del día', value: currency(point.expense), color: '#d4674f' },
+        ...(periodRate !== undefined ? [{ label: 'Ahorro del día', value: `${periodRate.toFixed(0)}%`, color: SAVED }] : []),
+      ],
+      badges: point.key === peak.key ? ['Pico histórico'] : horizon === '1' && point.key === last.key ? ['Hoy'] : [],
+    }
+  }
+
+  const monthTooltip = (point: SavingsPoint): TooltipContent => {
+    const periodRate = point.income > 0 ? ((point.income - point.expense) / point.income) * 100 : undefined
+    const accRate = point.cumIncome > 0 ? (point.cumSavings / point.cumIncome) * 100 : 0
+    return {
+      title: point.title,
       subtitle: 'Acumulado hasta este mes',
       valueLabel: 'Tasa de ahorro acumulada',
       value: `${accRate.toFixed(0)}%`,
@@ -202,45 +138,66 @@ export function SavingsRateChart({ movements, now, onRegister }: SavingsRateChar
         { label: 'Ahorro acumulado', value: currency(point.cumSavings), color: SAVED },
         { label: 'Ingresos del mes', value: currency(point.income), color: SLATE },
         { label: 'Gastos del mes', value: currency(point.expense), color: '#d4674f' },
-        ...(monthRate !== undefined ? [{ label: 'Ahorro del mes', value: `${monthRate.toFixed(0)}%`, color: SAVED }] : []),
+        ...(periodRate !== undefined ? [{ label: 'Ahorro del mes', value: `${periodRate.toFixed(0)}%`, color: SAVED }] : []),
       ],
       badges: point.key === peak.key ? ['Pico histórico'] : [],
     }
   }
 
   const step = (W - PAD.left - PAD.right) / Math.max(series.length - 1, 1)
-  const peakX = x(peakIndex)
-  const labelAnchor = peakX > W - 120 ? 'end' : peakX < 120 ? 'start' : 'middle'
+  const labelEvery = Math.max(1, Math.ceil(series.length / 8))
+  const maxInSeries = series.reduce((best, point) => (point.cumSavings > best.cumSavings ? point : best), series[0])
+  const maxIndex = series.indexOf(maxInSeries)
+  const maxX = x(maxIndex)
+  const labelAnchor = maxX > W - 130 ? 'end' : maxX < 130 ? 'start' : 'middle'
+  const nowX = x(series.length - 1)
 
   return (
     <div className="savings-chart">
+      <div className="savings-horizon">
+        <span className="savings-horizon-label">Temporalidad</span>
+        <div className="chart-horizon-options" role="group" aria-label="Temporalidad del panel de tasa de ahorro">
+          {SAVINGS_HORIZONS.map(([value, label]) => (
+            <button
+              key={value}
+              type="button"
+              className={horizon === value ? 'chart-horizon-option selected' : 'chart-horizon-option'}
+              aria-pressed={horizon === value}
+              onClick={() => setHorizon(value)}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+        <span className="savings-horizon-period">{periodLabel}</span>
+      </div>
+
       <div className="savings-stats">
         <div className="savings-rate">
           <span>RETIENES</span>
-          <strong>{rate.toFixed(0)}<em>%</em></strong>
+          <strong>{stats.rate.toFixed(0)}<em>%</em></strong>
           <small>de lo que ganas</small>
-          <div className="savings-rate-bar" role="img" aria-label={`Retienes ${rate.toFixed(0)} por ciento de lo que ganas`}>
-            <span style={{ width: `${clamp(rate, 0, 100)}%` }} />
+          <div className="savings-rate-bar" role="img" aria-label={`Retienes ${stats.rate.toFixed(0)} por ciento de lo que ganas`}>
+            <span style={{ width: `${clamp(stats.rate, 0, 100)}%` }} />
           </div>
         </div>
         <div className="savings-stat" data-accent="blue">
           <span>Ganado</span>
-          <strong>{currency(last.cumIncome)}</strong>
-          <small>acumulado hasta hoy</small>
+          <strong>{currency(stats.income)}</strong>
+          <small>{accumulatedHint}</small>
         </div>
         <div className="savings-stat" data-accent="violet">
           <span>Ahorrado</span>
-          <strong className={last.cumSavings < 0 ? 'negative' : ''}>{currency(last.cumSavings)}</strong>
-          <small>{last.cumIncome > 0 ? `${rate.toFixed(0)}% de lo que ganas` : 'sin ingresos registrados'}</small>
+          <strong className={stats.savings < 0 ? 'negative' : ''}>{currency(stats.savings)}</strong>
+          <small>{stats.income > 0 ? `${stats.rate.toFixed(0)}% de lo que ganas` : 'sin ingresos registrados'}</small>
         </div>
         <div className="savings-stat peak" data-accent="gold">
           <span>Pico histórico</span>
           <strong>{currency(peak.cumSavings)}</strong>
-          <small>{atPeak ? 'Estás en tu máximo' : `en ${peak.label} · ${(((peak.cumSavings - last.cumSavings) / Math.max(Math.abs(peak.cumSavings), 1)) * 100).toFixed(0)}% por encima de hoy`}</small>
+          <small>{atPeak ? 'Estás en tu máximo' : `en ${peak.label} · ${(((peak.cumSavings - historical.cumSavings) / Math.max(Math.abs(peak.cumSavings), 1)) * 100).toFixed(0)}% por encima de hoy`}</small>
         </div>
       </div>
 
-      <div className="savings-wheel" ref={wheelRef}>
       <div className="savings-plot" ref={containerRef}>
         <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Ingresos acumulados frente a ahorro acumulado" preserveAspectRatio="none">
           <defs>
@@ -277,34 +234,33 @@ export function SavingsRateChart({ movements, now, onRegister }: SavingsRateChar
             </g>
           ))}
 
-          {peakVisible && <>
-            <line className="peak-guide" x1={peakX} x2={peakX} y1={y(peak.cumSavings)} y2={baseline} stroke={GOLD} />
-            <circle className="peak-pulse" cx={peakX} cy={y(peak.cumSavings)} r="10" fill={GOLD} />
-            <circle cx={peakX} cy={y(peak.cumSavings)} r="5.5" fill="#fff" stroke={GOLD} strokeWidth="2.5" />
-            <g transform={`translate(${peakX}, ${Math.max(y(peak.cumSavings) - 16, 16)})`}>
-              <text className="peak-label" textAnchor={labelAnchor}>▲ MÁXIMO · ${compact(peak.cumSavings)}</text>
-            </g>
-          </>}
-          {nowVisible && <>
-            <line className="now-guide" x1={x(nowIndex - start)} x2={x(nowIndex - start)} y1={PAD.top} y2={baseline} />
-            <text className="now-label" x={x(nowIndex - start)} y={PAD.top - 10} textAnchor="middle">HOY</text>
-            <circle className="now-halo" cx={x(nowIndex - start)} cy={y(last.cumSavings)} r="7.5" />
-          </>}
+          <line className="peak-guide" x1={maxX} x2={maxX} y1={y(maxInSeries.cumSavings)} y2={baseline} stroke={GOLD} />
+          <circle className="peak-pulse" cx={maxX} cy={y(maxInSeries.cumSavings)} r="10" fill={GOLD} />
+          <circle cx={maxX} cy={y(maxInSeries.cumSavings)} r="5.5" fill="#fff" stroke={GOLD} strokeWidth="2.5" />
+          <g transform={`translate(${maxX}, ${Math.max(y(maxInSeries.cumSavings) - 16, 16)})`}>
+            <text className="peak-label" textAnchor={labelAnchor}>▲ MÁXIMO · ${compact(maxInSeries.cumSavings)}</text>
+          </g>
+
+          <line className="now-guide" x1={nowX} x2={nowX} y1={PAD.top} y2={baseline} />
+          <text className="now-label" x={nowX} y={PAD.top - 10} textAnchor="middle">HOY</text>
+          <circle className="now-halo" cx={nowX} cy={y(last.cumSavings)} r="7.5" />
 
           {series.map((point, index) => (
-            (series.length <= 9 || index % 2 === (series.length - 1) % 2) && (
-              <text key={point.key} className="savings-axis" x={x(index)} y={H - 8} textAnchor="middle">{point.label}{point.key.endsWith('-01') ? ` ’${point.key.slice(2, 4)}` : ''}</text>
+            (index % labelEvery === 0 || index === series.length - 1) && (
+              <text key={point.key} className="savings-axis" x={x(index)} y={H - 8} textAnchor="middle">
+                {point.label}{point.key.length === 7 && point.key.endsWith('-01') ? ` ’${point.key.slice(2, 4)}` : ''}
+              </text>
             )
           ))}
           {series.map((point, index) => {
-            const content = contentFor(point)
+            const content = horizon === '1' ? contentFor(point) : monthTooltip(point)
             return (
               <rect
                 key={`hit-${point.key}`}
                 className="savings-hit"
                 x={x(index) - step / 2}
                 y={0}
-                width={step}
+                width={Math.max(step, 8)}
                 height={H}
                 tabIndex={0}
                 aria-label={`${content.title}: ahorro acumulado ${currency(point.cumSavings)}`}
@@ -319,17 +275,11 @@ export function SavingsRateChart({ movements, now, onRegister }: SavingsRateChar
         </svg>
         {tooltip}
       </div>
-      </div>
-
-      <div className="savings-nav">
-        <span>{rangeLabel} · gira la rueda del mouse para viajar en el tiempo</span>
-        {!atNow && <button type="button" className="inline-link" onClick={() => setViewStart(undefined)}>Volver a hoy</button>}
-      </div>
 
       <div className="chart-legend savings-legend">
         <span><i style={{ background: 'linear-gradient(90deg, #9aaec6, #5f83b0)' }} /> Lo que ganas (acumulado)</span>
         <span><i style={{ background: 'linear-gradient(90deg, #5b5bd6, #9b8cf5)' }} /> Lo que ahorras (acumulado)</span>
-        <span><i className="legend-dot" style={{ background: GOLD }} /> Pico histórico</span>
+        <span><i className="legend-dot" style={{ background: GOLD }} /> Pico del periodo</span>
       </div>
     </div>
   )
