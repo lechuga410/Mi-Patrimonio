@@ -748,20 +748,14 @@
 
 .daily-interest-chart {
   position: relative;
-  padding: 7px 0 0 72px;
+  /* Sin sangría: la escala vive dentro del SVG y el trazado llena el panel. */
+  padding: 7px 0 0;
 }
 
-.daily-interest-chart-axis {
-  position: absolute;
-  top: 5px;
-  bottom: 25px;
-  left: 0;
-  display: flex;
-  width: 65px;
-  flex-direction: column;
-  justify-content: space-between;
-  color: #81909c;
-  font-size: 8px;
+/* Importes de la escala, dibujados dentro del SVG (alineados al área del gráfico). */
+.daily-axis-amount {
+  fill: #81909c;
+  font-size: 10px;
   font-variant-numeric: tabular-nums;
 }
 

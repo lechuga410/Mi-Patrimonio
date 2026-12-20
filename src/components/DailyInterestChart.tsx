@@ -103,10 +103,6 @@ export function DailyInterestChart({ snapshots, startDate, endDate }: DailyInter
 
   return (
     <div className="daily-interest-chart" ref={containerRef}>
-      <div className="daily-interest-chart-axis">
-        <span>{formatCurrency(max)}</span>
-        <span>{formatCurrency(0)}</span>
-      </div>
       <svg
         viewBox={`0 0 ${W} ${H}`}
         style={{ height: `${H}px` }}
@@ -120,6 +116,9 @@ export function DailyInterestChart({ snapshots, startDate, endDate }: DailyInter
             <stop offset="100%" stopColor="#367e77" />
           </linearGradient>
         </defs>
+        {/* Escala dentro del trazado: queda alineada con el área real del gráfico. */}
+        <text className="daily-axis-amount" x={PAD.left - 12} y={PAD.top + 4} textAnchor="end">{formatCurrency(max)}</text>
+        <text className="daily-axis-amount" x={PAD.left - 12} y={baseline + 4} textAnchor="end">{formatCurrency(0)}</text>
         {gridLevels.map((y, index) => (
           <line key={`grid-${index}`} x1={PAD.left} x2={W - PAD.right} y1={y} y2={y} className="daily-interest-gridline" />
         ))}
