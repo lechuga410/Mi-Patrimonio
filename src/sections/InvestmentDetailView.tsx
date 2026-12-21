@@ -159,8 +159,8 @@ export function InvestmentDetailView({
           </div>
         </details>
 
-        <div className="account-balance-breakdown" aria-label="Capital y diferencia al corte">
-          <div><span>{selectedInvestmentRecord?.verifiedAt ? 'CAPITAL SIN RENDIMIENTO' : 'APORTES REGISTRADOS'}</span><strong>{formatPreciseCurrency(selectedPerformance?.principal ?? investmentContributions)}</strong></div>
+        <div className="account-balance-breakdown" aria-label="Capital, rendimiento y saldo al corte">
+          <div><span>TU CAPITAL</span><strong>{formatPreciseCurrency(selectedPerformance?.principal ?? investmentContributions)}</strong><small>{selectedInvestmentRecord?.verifiedAt ? 'Lo que tú pusiste · el resto es el rendimiento' : 'Lo que has aportado, según tus movimientos'}</small></div>
           <div><span>RENDIMIENTO ACUMULADO</span><strong>{formatPesos(selectedInvestmentRecord?.verifiedAt
             ? earnedForCut(selectedInvestmentRecord.verifiedBalance ?? 0, selectedPerformance?.principal ?? 0)
             : selectedPerformance?.earned ?? 0)}</strong><small>{selectedInvestmentRecord?.verifiedAt ? 'Tal como lo muestra tu Cajita en el corte' : 'Saldo actual menos aportes · crece con el tiempo'}</small></div>
