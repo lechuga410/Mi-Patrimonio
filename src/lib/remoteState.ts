@@ -8,6 +8,9 @@
 
 export const REMOTE_ENDPOINT = '/api/state'
 
+/** Cajón local donde queda lo que existía solo en el navegador (no se sube solo). */
+export const RESCUE_STORAGE_KEY = 'rastreo-patrimonial-solo-local-v1'
+
 const STORAGE_KEYS = {
   investments: 'rastreo-patrimonial-v1',
   movements: 'rastreo-patrimonial-movements-v1',
@@ -81,18 +84,16 @@ const keyOfInterest = (item: unknown) => {
   return `${String(row?.investmentId ?? '')}|${String(row?.date ?? '')}`
 }
 
-/** Une por id: primero lo del servidor y después lo local que todavía no está arriba (nunca borra). */
-const mergeById = (remote: unknown[] = [], local: unknown[] = []) => {
+/** Separa lo del servidor de lo que solo está abajo (por id). */
+const splitById = (remote: unknown[] = [], local: unknown[] = []) => {
   const seen = new Set(remote.map(idOf))
-  const extra = local.filter((item) => idOf(item) && !seen.has(idOf(item)))
-  return { list: [...remote, ...extra], extra: extra.length }
+  return { remote, localOnly: local.filter((item) => idOf(item) && !seen.has(idOf(item))) }
 }
 
 /** Igual, para el interés diario, cuya clave es inversión + día. */
-const mergeByInterestKey = (remote: unknown[] = [], local: unknown[] = []) => {
+const splitByInterestKey = (remote: unknown[] = [], local: unknown[] = []) => {
   const seen = new Set(remote.map(keyOfInterest))
-  const extra = local.filter((item) => !seen.has(keyOfInterest(item)))
-  return { list: [...remote, ...extra], extra: extra.length }
+  return { remote, localOnly: local.filter((item) => !seen.has(keyOfInterest(item))) }
 }
 
 /** Copia el estado del servidor a localStorage (antes de montar la app). */
@@ -127,33 +128,34 @@ export async function pullRemoteState(): Promise<'empty' | 'hydrated' | 'offline
     return 'empty'
   }
 
-  // Fusión (no reemplazo): lo del servidor + lo local que todavía no había subido.
-  // Así, si un día el navegador guardó algo que no llegó a la nube, se sube en vez de perderse.
-  const investments = mergeById(payload.investments, readLocal(STORAGE_KEYS.investments))
-  const movements = mergeById(payload.movements, readLocal(STORAGE_KEYS.movements))
-  const goals = mergeById(payload.goals, readLocal(STORAGE_KEYS.goals))
-  const pillars = mergeById(payload.pillars, readLocal(STORAGE_KEYS.pillars))
-  const dailyInterest = mergeByInterestKey(payload.dailyInterest, readLocal(STORAGE_KEYS.dailyInterest))
-  // El perfil de trabajo es un único valor: si ya está en la nube, manda el de la nube.
+  // La NUBE manda: la copia del navegador se reemplaza por la de la base. Es lo correcto
+  // porque el caché local puede arrastrar datos viejos o mezclados de otro dispositivo.
+  // Lo que exista solo abajo NO se pierde ni se sube solo: se guarda en un cajón aparte.
+  const investments = splitById(payload.investments, readLocal(STORAGE_KEYS.investments))
+  const movements = splitById(payload.movements, readLocal(STORAGE_KEYS.movements))
+  const goals = splitById(payload.goals, readLocal(STORAGE_KEYS.goals))
+  const pillars = splitById(payload.pillars, readLocal(STORAGE_KEYS.pillars))
+  const dailyInterest = splitByInterestKey(payload.dailyInterest, readLocal(STORAGE_KEYS.dailyInterest))
   const workProfile = payload.workProfile ?? readLocalProfile()
 
-  writeLocal(STORAGE_KEYS.investments, investments.list)
-  writeLocal(STORAGE_KEYS.movements, movements.list)
-  writeLocal(STORAGE_KEYS.goals, goals.list)
-  writeLocal(STORAGE_KEYS.pillars, pillars.list)
-  writeLocal(STORAGE_KEYS.dailyInterest, dailyInterest.list)
-  if (workProfile) writeLocal(STORAGE_KEYS.workProfile, workProfile)
-
-  const recuperados = investments.extra + movements.extra + goals.extra + pillars.extra + dailyInterest.extra
-  if (recuperados > 0) {
-    await pushRemoteState({
-      investments: investments.list,
-      movements: movements.list,
-      goals: goals.list,
-      pillars: pillars.list,
-      dailyInterest: dailyInterest.list,
-    })
+  const soloLocal = {
+    investments: investments.localOnly,
+    movements: movements.localOnly,
+    goals: goals.localOnly,
+    pillars: pillars.localOnly,
+    dailyInterest: dailyInterest.localOnly,
+    guardadoEn: new Date().toISOString(),
   }
+  if (Object.values(soloLocal).some((value) => Array.isArray(value) && value.length)) {
+    writeLocal(RESCUE_STORAGE_KEY, soloLocal)
+  }
+
+  writeLocal(STORAGE_KEYS.investments, payload.investments ?? [])
+  writeLocal(STORAGE_KEYS.movements, payload.movements ?? [])
+  writeLocal(STORAGE_KEYS.goals, payload.goals ?? [])
+  writeLocal(STORAGE_KEYS.pillars, payload.pillars ?? [])
+  writeLocal(STORAGE_KEYS.dailyInterest, payload.dailyInterest ?? [])
+  if (workProfile) writeLocal(STORAGE_KEYS.workProfile, workProfile)
   return 'hydrated'
 }
 
