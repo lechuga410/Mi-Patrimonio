@@ -588,9 +588,22 @@
 
 .verified-balance-form {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) auto;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.1fr);
   align-items: end;
   gap: 10px;
+}
+
+/* El botón ocupa la fila completa: ahora el formulario tiene tres campos
+   (saldo, rendimiento acumulado y fecha) y quedaba descolgado en una cuarta celda. */
+.verified-balance-form .button {
+  grid-column: 1 / -1;
+  justify-self: start;
+}
+
+@media (max-width: 900px) {
+  .verified-balance-form {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 .verified-balance-form label {

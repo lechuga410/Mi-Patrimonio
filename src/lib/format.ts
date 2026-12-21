@@ -60,6 +60,14 @@ export const formatLiveCurrency = (amount: number) =>
     maximumFractionDigits: 4,
   }).format(amount)
 
+/** Pesos sin centavos: para cifras derivadas que se mueven (no para saldos). */
+export const formatPesos = (amount: number) =>
+  new Intl.NumberFormat('es-CO', {
+    style: 'currency',
+    currency: 'COP',
+    maximumFractionDigits: 0,
+  }).format(amount)
+
 export const formatVerifiedAt = (value: string) =>
   new Intl.DateTimeFormat('es-CO', {
     dateStyle: 'medium',

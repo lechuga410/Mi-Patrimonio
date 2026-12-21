@@ -14,6 +14,7 @@ import { MovementsView } from './sections/MovementsView'
 import { withYieldChange } from './lib/yieldRates'
 import { parseCopAmount } from './lib/currencyInput'
 import { calculateInvestmentHistory, calculateInvestmentPerformance } from './lib/investmentPerformance'
+import { principalForCut } from './lib/verifiedCut'
 import { affectsInvestment, isDepositOutflow, isWithdrawalReceipt, resolveIncomeAccountId, signedFlowAmount, WITHDRAWAL_CATEGORY } from './lib/investmentFlows'
 import {
   appendDailyInterestSnapshots,
@@ -96,6 +97,7 @@ function App() {
   const [formMessage, setFormMessage] = useState('')
   const [verifiedBalanceInput, setVerifiedBalanceInput] = useState('')
   const [verifiedAtInput, setVerifiedAtInput] = useState(() => formatLocalDateTime(now))
+  const [verifiedEarnedInput, setVerifiedEarnedInput] = useState('')
   const [investmentForm, setInvestmentForm] = useState({
     name: '',
     institution: '',
@@ -400,18 +402,25 @@ function App() {
         && new Date(`${movement.date}T${movement.time || '12:00'}:00`).getTime() <= verifiedDate.getTime(),
       )
       .reduce((total, movement) => total + signedFlowAmount(movement), 0)
-    const allRecordedContributions = movements
-      .filter((movement) => movement.investmentId === selectedInvestmentRecord.id && affectsInvestment(movement))
-      .reduce((total, movement) => total + signedFlowAmount(movement), 0)
-    const untrackedPrincipal = Math.max(selectedInvestmentRecord.value - allRecordedContributions, 0)
-    const verifiedPrincipal = Math.min(balance, recordedContributions + untrackedPrincipal)
+    // Si el usuario declara el rendimiento que le muestra su banco, el resto es capital:
+    // así la app no inventa rendimiento ni "salta" hacia adelante (ver lib/verifiedCut.ts).
+    const earned = parseCopAmount(verifiedEarnedInput)
+    const verifiedPrincipal = principalForCut({
+      balance,
+      earned,
+      recordedContributions,
+      storedValue: selectedInvestmentRecord.value,
+    })
     const updatedInvestments = investments.map((investment) => investment.id === selectedInvestmentRecord.id
       ? { ...investment, verifiedBalance: balance, verifiedAt, verifiedPrincipal }
       : investment)
     if (!persistInvestments(updatedInvestments)) return
     setVerifiedBalanceInput('')
+    setVerifiedEarnedInput('')
     setVerifiedAtInput(formatLocalDateTime(new Date()))
-    setFormMessage(`Saldo confirmado guardado: ${formatPreciseCurrency(balance)}.`)
+    setFormMessage(`Saldo confirmado guardado: ${formatPreciseCurrency(balance)}`
+      + (typeof earned === 'number' ? ` · rendimiento declarado: ${formatPreciseCurrency(earned)}` : '')
+      + `. Capital sin rendimiento: ${formatPreciseCurrency(verifiedPrincipal)}.`)
   }
 
   const changeYieldRate = (investmentId: string, rate: number) => {
@@ -719,6 +728,8 @@ function App() {
             setVerifiedBalanceInput={setVerifiedBalanceInput}
             verifiedAtInput={verifiedAtInput}
             setVerifiedAtInput={setVerifiedAtInput}
+            verifiedEarnedInput={verifiedEarnedInput}
+            setVerifiedEarnedInput={setVerifiedEarnedInput}
             saveVerifiedBalance={saveVerifiedBalance}
             changeYieldRate={changeYieldRate}
             deleteInvestment={deleteInvestment}

@@ -9,7 +9,8 @@ import { InvestmentCapitalYieldChart } from '../components/InvestmentCapitalYiel
 import { DailyInterestChart } from '../components/DailyInterestChart'
 import { LongTermProjectionChart } from '../components/LongTermProjectionChart'
 import { HORIZON_OPTIONS, type ChartHorizon, type DailyInterestHorizon } from '../lib/chartRanges'
-import { formatCurrency, formatDate, formatLiveCurrency, formatLocalDate, formatPreciseCurrency, formatVerifiedAt } from '../lib/format'
+import { formatCurrency, formatDate, formatLiveCurrency, formatLocalDate, formatPesos, formatPreciseCurrency, formatVerifiedAt } from '../lib/format'
+import { earnedForCut } from '../lib/verifiedCut'
 import { signedFlowAmount } from '../lib/investmentFlows'
 import type { DailyInterestSnapshot } from '../lib/dailyInterestHistory'
 import type { InvestmentHistoryPoint, InvestmentPerformance } from '../lib/investmentPerformance'
@@ -59,6 +60,8 @@ interface InvestmentDetailViewProps {
   setVerifiedBalanceInput: (value: string) => void
   verifiedAtInput: string
   setVerifiedAtInput: (value: string) => void
+  verifiedEarnedInput: string
+  setVerifiedEarnedInput: (value: string) => void
   saveVerifiedBalance: (event: FormEvent<HTMLFormElement>) => void
   changeYieldRate: (investmentId: string, rate: number) => void
   deleteInvestment: (investmentId: string) => void
@@ -103,6 +106,8 @@ export function InvestmentDetailView({
   setVerifiedBalanceInput,
   verifiedAtInput,
   setVerifiedAtInput,
+  verifiedEarnedInput,
+  setVerifiedEarnedInput,
   saveVerifiedBalance,
   changeYieldRate,
   deleteInvestment,
@@ -147,6 +152,7 @@ export function InvestmentDetailView({
             </div>
             <form className="verified-balance-form" onSubmit={saveVerifiedBalance}>
               <label>Saldo confirmado<input aria-label="Saldo confirmado en Nu" type="text" inputMode="decimal" autoComplete="off" required value={verifiedBalanceInput} onChange={(event) => setVerifiedBalanceInput(event.target.value)} placeholder="371.335,56" aria-describedby="verified-balance-format" /><small id="verified-balance-format">Formato COP: 371.335,56</small></label>
+              <label>Rendimiento acumulado<input aria-label="Rendimiento acumulado que muestra Nu" type="text" inputMode="decimal" autoComplete="off" value={verifiedEarnedInput} onChange={(event) => setVerifiedEarnedInput(event.target.value)} placeholder="Opcional · Ej. 93.063,12" aria-describedby="verified-earned-hint" /><small id="verified-earned-hint">Lo que tu Cajita muestra como rendimiento acumulado. Si lo dejas vacío, la app lo estima con tus movimientos.</small></label>
               <label>Fecha y hora del saldo<input aria-label="Fecha y hora de corte del saldo" type="datetime-local" step="0.001" required value={verifiedAtInput} onChange={(event) => setVerifiedAtInput(event.target.value)} /></label>
               <button type="submit" className="button button-primary">Guardar saldo confirmado</button>
             </form>
@@ -154,8 +160,10 @@ export function InvestmentDetailView({
         </details>
 
         <div className="account-balance-breakdown" aria-label="Capital y diferencia al corte">
-          <div><span>APORTES REGISTRADOS</span><strong>{formatPreciseCurrency(selectedPerformance?.principal ?? investmentContributions)}</strong></div>
-          <div><span>RENDIMIENTO ACUMULADO</span><strong>{formatLiveCurrency(selectedPerformance?.earned ?? 0)}</strong><small>Saldo actual menos aportes · crece con el tiempo</small></div>
+          <div><span>{selectedInvestmentRecord?.verifiedAt ? 'CAPITAL SIN RENDIMIENTO' : 'APORTES REGISTRADOS'}</span><strong>{formatPreciseCurrency(selectedPerformance?.principal ?? investmentContributions)}</strong></div>
+          <div><span>RENDIMIENTO ACUMULADO</span><strong>{formatPesos(selectedInvestmentRecord?.verifiedAt
+            ? earnedForCut(selectedInvestmentRecord.verifiedBalance ?? 0, selectedPerformance?.principal ?? 0)
+            : selectedPerformance?.earned ?? 0)}</strong><small>{selectedInvestmentRecord?.verifiedAt ? 'Tal como lo muestra tu Cajita en el corte' : 'Saldo actual menos aportes · crece con el tiempo'}</small></div>
           <div><span>SALDO ACTUAL</span><strong>{formatLiveCurrency(selectedPerformance?.currentValue ?? selectedInvestment.value)}</strong></div>
         </div>
 
