@@ -14,7 +14,7 @@ import { MovementsView } from './sections/MovementsView'
 import { withYieldChange } from './lib/yieldRates'
 import { parseCopAmount } from './lib/currencyInput'
 import { calculateInvestmentHistory, calculateInvestmentPerformance } from './lib/investmentPerformance'
-import { affectsInvestment, DEPOSIT_OUTFLOW_CATEGORY, resolveIncomeAccountId, signedFlowAmount, WITHDRAWAL_CATEGORY, WITHDRAWAL_RECEIVED_CATEGORY } from './lib/investmentFlows'
+import { affectsInvestment, isDepositOutflow, isWithdrawalReceipt, resolveIncomeAccountId, signedFlowAmount, WITHDRAWAL_CATEGORY } from './lib/investmentFlows'
 import {
   appendDailyInterestSnapshots,
   buildDailyInterestProjection,
@@ -601,7 +601,7 @@ function App() {
     if (!persistMovements([...importedWithRelations, ...movements])) return
     setIsImportOpen(false)
     const withdrawalCount = importedWithRelations.filter((movement) => movement.direction === 'withdrawal' && movement.investmentId).length
-    const assignedCount = importedWithRelations.filter((movement) => movement.investmentId && movement.direction !== 'withdrawal' && movement.category !== WITHDRAWAL_RECEIVED_CATEGORY && movement.category !== DEPOSIT_OUTFLOW_CATEGORY).length
+    const assignedCount = importedWithRelations.filter((movement) => movement.investmentId && movement.direction !== 'withdrawal' && !isWithdrawalReceipt(movement) && !isDepositOutflow(movement)).length
     const unassigned = importedWithRelations.filter((movement) =>
       !movement.investmentId
       && (movement.direction === 'transfer' || movement.direction === 'expense'),

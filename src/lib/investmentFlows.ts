@@ -7,13 +7,52 @@ export const DEPOSIT_OUTFLOW_CATEGORY = 'Salida hacia inversión'
 export const AVAILABLE_ACCOUNT_ID = '__available__'
 export const WITHDRAWAL_RECEIVED_CATEGORY = 'Retiro recibido'
 
+/** Normaliza una categoría para compararla: sin tildes, sin eñe y sin caracteres de reemplazo. */
+export const normalizeCategory = (value: string | undefined): string =>
+  (value ?? '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/\uFFFD/g, '')
+    .toLowerCase()
+    .replace(/\s+/g, ' ')
+    .trim()
+
 // Aportes y retiros recibidos suman; retiros y gastos pagados desde la cuenta restan.
 export const isInvestmentFlow = (movement: Movement, investment: Pick<Investment, 'id'>) =>
   movement.investmentId === investment.id
   && (movement.direction === 'transfer' || movement.direction === 'withdrawal' || movement.direction === 'expense' || movement.direction === 'income')
 
+/**
+ * Compara categorías sin depender de la codificación: quita tildes, la eñe y los
+ * caracteres de reemplazo (U+FFFD) que deja un texto mal codificado.
+ * Un dato con la codificación rota NO debe cambiar el signo de un flujo (caso real:
+ * "Salida hacia inversión" guardada como "Salida hacia inversi\uFFFDn" infló una cuenta).
+ * Cada carácter de reemplazo se compara como una letra opcional, porque ocupa el lugar
+ * de la letra que se perdió (normalmente la vocal con tilde).
+ */
+export const matchesCategory = (category: string | undefined, target: string): boolean => {
+  if (normalizeCategory(category) === normalizeCategory(target)) return true
+  const raw = category ?? ''
+  if (!raw.includes('\uFFFD')) return false
+  const escapar = (texto: string) => texto
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  const patron = raw
+    .split('\uFFFD')
+    .map((parte) => escapar(parte).replace(/\s+/g, '\\s+'))
+    .join('.?')
+  return new RegExp(`^${patron}$`, 'i').test(escapar(target))
+}
+
+export const isDepositOutflow = (movement: Movement): boolean =>
+  matchesCategory(movement.category, DEPOSIT_OUTFLOW_CATEGORY)
+
+export const isWithdrawalReceipt = (movement: Movement): boolean =>
+  matchesCategory(movement.category, WITHDRAWAL_RECEIVED_CATEGORY)
+
 export const signedFlowAmount = (movement: Movement) =>
-  movement.category === DEPOSIT_OUTFLOW_CATEGORY || movement.direction === 'withdrawal' || movement.direction === 'expense'
+  isDepositOutflow(movement) || movement.direction === 'withdrawal' || movement.direction === 'expense'
     ? -movement.amount
     : movement.amount
 

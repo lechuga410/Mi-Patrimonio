@@ -1,5 +1,5 @@
 import type { Investment, Movement, PeriodBreakdown, PortfolioSummary } from '../types'
-import { DEPOSIT_OUTFLOW_CATEGORY, isAvailableAccount } from './investmentFlows'
+import { isAvailableAccount, isDepositOutflow } from './investmentFlows'
 
 export const STORAGE_KEY = 'rastreo-patrimonial-v1'
 export const MOVEMENTS_STORAGE_KEY = 'rastreo-patrimonial-movements-v1'
@@ -77,11 +77,11 @@ export function calculateMovementSummary(movements: Movement[]) {
     .reduce((sum, movement) => sum + movement.amount, 0)
   // El par de un aporte interno (salida + aporte) no es dinero que entra de fuera: no cuenta como transferencia.
   const internalOutflowIds = new Set(
-    movements.filter((movement) => movement.category === DEPOSIT_OUTFLOW_CATEGORY).map((movement) => movement.id),
+    movements.filter(isDepositOutflow).map((movement) => movement.id),
   )
   const transfer = movements
     .filter((movement) => movement.direction === 'transfer'
-      && movement.category !== DEPOSIT_OUTFLOW_CATEGORY
+      && !isDepositOutflow(movement)
       && !(movement.relatedMovementId && internalOutflowIds.has(movement.relatedMovementId)))
     .reduce((sum, movement) => sum + movement.amount, 0)
 

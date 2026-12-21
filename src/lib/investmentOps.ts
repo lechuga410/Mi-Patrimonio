@@ -1,7 +1,7 @@
 // Operaciones sobre inversiones y movimientos (extraído de src/App.tsx sin cambios de comportamiento).
 import type { Investment, Movement } from '../types'
 import { createMovement } from './finance'
-import { AVAILABLE_ACCOUNT_ID, DEPOSIT_OUTFLOW_CATEGORY, WITHDRAWAL_RECEIVED_CATEGORY } from './investmentFlows'
+import { AVAILABLE_ACCOUNT_ID, DEPOSIT_OUTFLOW_CATEGORY, WITHDRAWAL_RECEIVED_CATEGORY, isDepositOutflow, isWithdrawalReceipt } from './investmentFlows'
 
 export const applyValueDeltas = (investments: Investment[], deltas: Map<string, number>): Investment[] =>
   investments.map((investment) => {
@@ -53,8 +53,8 @@ export const withDepositSource = (deposit: Movement, sourceInvestmentId?: string
 // Patas de un movimiento interno (retiro o salida de aporte): se borran juntas para no descuadrar saldos.
 const isInternalLeg = (item: Movement) =>
   item.direction === 'withdrawal'
-  || item.category === WITHDRAWAL_RECEIVED_CATEGORY
-  || item.category === DEPOSIT_OUTFLOW_CATEGORY
+  || isWithdrawalReceipt(item)
+  || isDepositOutflow(item)
 
 /** Movimientos a borrar cuando se elimina `target`: él mismo y su pareja interna ligada. */
 export const movementsToDelete = (movements: Movement[], target: Movement): Movement[] =>

@@ -2,7 +2,7 @@
 
 import type { FormEvent } from 'react'
 import { formatCurrency, formatDate } from '../lib/format'
-import { AVAILABLE_ACCOUNT_ID, WITHDRAWAL_RECEIVED_CATEGORY, isAvailableAccount } from '../lib/investmentFlows'
+import { AVAILABLE_ACCOUNT_ID, isAvailableAccount, isWithdrawalReceipt } from '../lib/investmentFlows'
 import type { Investment, Movement } from '../types'
 
 type HistoryFilter = 'all' | 'income' | 'expense'
@@ -107,7 +107,7 @@ export function MovementsView({
               return (
                 <div className="movement-row" key={movement.id}>
                   <span className={`movement-icon ${movement.direction}`}>{movement.direction === 'income' ? '↙' : movement.direction === 'expense' || movement.direction === 'withdrawal' ? '↗' : '↔'}</span>
-                  <div className="movement-details"><strong>{movement.title}</strong><span>{movement.category}{movement.direction === 'income' ? ` · Actividad: ${movement.incomeActivity?.trim() || 'Empleo'}` : ''} · {formatDate(movement.date)}{movement.time ? ` · ${movement.time}` : ''}{movement.account ? ` · ${movement.account}` : ''}{movement.investmentId ? ` · ${movement.direction === 'withdrawal' ? 'Retiro de' : movement.direction === 'expense' ? 'Pagado desde' : movement.category === WITHDRAWAL_RECEIVED_CATEGORY ? 'Recibido en' : 'Aporte a'} ${investments.find((item) => item.id === movement.investmentId)?.name ?? 'inversión'}` : ''}{relatedMovement ? ` · Vinculado con ${relatedMovement.title}` : ''}</span></div>
+                  <div className="movement-details"><strong>{movement.title}</strong><span>{movement.category}{movement.direction === 'income' ? ` · Actividad: ${movement.incomeActivity?.trim() || 'Empleo'}` : ''} · {formatDate(movement.date)}{movement.time ? ` · ${movement.time}` : ''}{movement.account ? ` · ${movement.account}` : ''}{movement.investmentId ? ` · ${movement.direction === 'withdrawal' ? 'Retiro de' : movement.direction === 'expense' ? 'Pagado desde' : isWithdrawalReceipt(movement) ? 'Recibido en' : 'Aporte a'} ${investments.find((item) => item.id === movement.investmentId)?.name ?? 'inversión'}` : ''}{relatedMovement ? ` · Vinculado con ${relatedMovement.title}` : ''}</span></div>
                   <strong className={movement.direction === 'income' ? 'movement-income' : movement.direction === 'expense' ? 'movement-expense' : 'movement-transfer'}>{movement.direction === 'income' ? '+' : movement.direction === 'expense' ? '−' : movement.direction === 'withdrawal' ? '⇄' : '↔'}{formatCurrency(movement.amount)}</strong>
                   <button type="button" className="delete-button" aria-label={`Eliminar movimiento ${movement.title}`} onClick={() => deleteMovement(movement)}>×</button>
                 </div>
