@@ -75,6 +75,26 @@ const hasAnyData = (payload: RemotePayload) =>
     || payload.workProfile,
   )
 
+const idOf = (item: unknown) => String((item as { id?: unknown })?.id ?? '')
+const keyOfInterest = (item: unknown) => {
+  const row = item as { investmentId?: unknown; date?: unknown }
+  return `${String(row?.investmentId ?? '')}|${String(row?.date ?? '')}`
+}
+
+/** Une por id: primero lo del servidor y después lo local que todavía no está arriba (nunca borra). */
+const mergeById = (remote: unknown[] = [], local: unknown[] = []) => {
+  const seen = new Set(remote.map(idOf))
+  const extra = local.filter((item) => idOf(item) && !seen.has(idOf(item)))
+  return { list: [...remote, ...extra], extra: extra.length }
+}
+
+/** Igual, para el interés diario, cuya clave es inversión + día. */
+const mergeByInterestKey = (remote: unknown[] = [], local: unknown[] = []) => {
+  const seen = new Set(remote.map(keyOfInterest))
+  const extra = local.filter((item) => !seen.has(keyOfInterest(item)))
+  return { list: [...remote, ...extra], extra: extra.length }
+}
+
 /** Copia el estado del servidor a localStorage (antes de montar la app). */
 export async function pullRemoteState(): Promise<'empty' | 'hydrated' | 'offline'> {
   let payload: RemoteResponse
@@ -107,12 +127,33 @@ export async function pullRemoteState(): Promise<'empty' | 'hydrated' | 'offline
     return 'empty'
   }
 
-  writeLocal(STORAGE_KEYS.investments, payload.investments ?? [])
-  writeLocal(STORAGE_KEYS.movements, payload.movements ?? [])
-  writeLocal(STORAGE_KEYS.goals, payload.goals ?? [])
-  writeLocal(STORAGE_KEYS.dailyInterest, payload.dailyInterest ?? [])
-  writeLocal(STORAGE_KEYS.pillars, payload.pillars ?? [])
-  if (payload.workProfile) writeLocal(STORAGE_KEYS.workProfile, payload.workProfile)
+  // Fusión (no reemplazo): lo del servidor + lo local que todavía no había subido.
+  // Así, si un día el navegador guardó algo que no llegó a la nube, se sube en vez de perderse.
+  const investments = mergeById(payload.investments, readLocal(STORAGE_KEYS.investments))
+  const movements = mergeById(payload.movements, readLocal(STORAGE_KEYS.movements))
+  const goals = mergeById(payload.goals, readLocal(STORAGE_KEYS.goals))
+  const pillars = mergeById(payload.pillars, readLocal(STORAGE_KEYS.pillars))
+  const dailyInterest = mergeByInterestKey(payload.dailyInterest, readLocal(STORAGE_KEYS.dailyInterest))
+  // El perfil de trabajo es un único valor: si ya está en la nube, manda el de la nube.
+  const workProfile = payload.workProfile ?? readLocalProfile()
+
+  writeLocal(STORAGE_KEYS.investments, investments.list)
+  writeLocal(STORAGE_KEYS.movements, movements.list)
+  writeLocal(STORAGE_KEYS.goals, goals.list)
+  writeLocal(STORAGE_KEYS.pillars, pillars.list)
+  writeLocal(STORAGE_KEYS.dailyInterest, dailyInterest.list)
+  if (workProfile) writeLocal(STORAGE_KEYS.workProfile, workProfile)
+
+  const recuperados = investments.extra + movements.extra + goals.extra + pillars.extra + dailyInterest.extra
+  if (recuperados > 0) {
+    await pushRemoteState({
+      investments: investments.list,
+      movements: movements.list,
+      goals: goals.list,
+      pillars: pillars.list,
+      dailyInterest: dailyInterest.list,
+    })
+  }
   return 'hydrated'
 }
 
