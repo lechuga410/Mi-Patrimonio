@@ -125,9 +125,9 @@ const ReviewRow = memo(function ReviewRow({ transaction, index, related, investm
         )}
         {transaction.direction === 'expense' && (
           <>
-            <AccountSelect label="Pagado desde" value={transaction.investmentId} emptyLabel="No descontar de cuentas" accounts={investments} offerAvailable={!availableAccounts.length} onChange={(investmentId) => onChange(id, { investmentId })} />
+            <AccountSelect label="Pagado desde" value={transaction.investmentId} emptyLabel="Elige de dónde salió…" accounts={investments} offerAvailable={!availableAccounts.length} onChange={(investmentId) => onChange(id, { investmentId })} />
             {!transaction.investmentId && (
-              <span className="review-hint review-hint-warning">Sin cuenta asignada, este gasto no cambia ningún saldo. Elige de dónde salió.</span>
+              <span className="review-hint review-hint-warning">Sin cuenta asignada, este gasto no se guarda: elige de dónde salió para que descuente del saldo.</span>
             )}
           </>
         )}
@@ -362,13 +362,15 @@ export function FinancialImportDialog({
         )}
 
         <footer className="import-footer">
-          <span>La lectura automática puede equivocarse; compara cada dato con el documento original.</span>
+          <span>{selectedTransactions.some((transaction) => transaction.direction === 'expense' && !transaction.investmentId)
+            ? 'Falta elegir de dónde salió un gasto: sin cuenta asignada no se guarda.'
+            : 'La lectura automática puede equivocarse; compara cada dato con el documento original.'}</span>
           <div>
             <button type="button" className="button button-light" onClick={onClose} disabled={isProcessing}>Cancelar</button>
             <button
               type="button"
               className="button button-primary"
-              disabled={isProcessing || selectedTransactions.length === 0 || selectedTransactions.some((transaction) => !transaction.date || !transaction.title.trim() || !Number.isFinite(Number(transaction.amount)) || Number(transaction.amount) <= 0 || (transaction.direction === 'income' && !transaction.incomeActivity?.trim()))}
+              disabled={isProcessing || selectedTransactions.length === 0 || selectedTransactions.some((transaction) => !transaction.date || !transaction.title.trim() || !Number.isFinite(Number(transaction.amount)) || Number(transaction.amount) <= 0 || (transaction.direction === 'income' && !transaction.incomeActivity?.trim()) || (transaction.direction === 'expense' && !transaction.investmentId))}
               onClick={() => onImport(selectedTransactions)}
             >
               Guardar {selectedTransactions.length} movimiento{selectedTransactions.length === 1 ? '' : 's'}
