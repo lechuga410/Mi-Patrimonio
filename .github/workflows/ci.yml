@@ -1,0 +1,28 @@
+name: CI
+
+# Puerta de calidad: se corre en cada push y en cada pull request.
+# El badge de este workflow es el que aparece arriba del README.
+on:
+  push:
+    branches: [main, development]
+  pull_request:
+
+jobs:
+  calidad:
+    name: Lint, pruebas y build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+      - name: Lint
+        run: npm run lint
+      - name: Pruebas
+        run: npm test
+      - name: Build
+        run: npm run build

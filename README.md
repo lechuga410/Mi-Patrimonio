@@ -1,47 +1,159 @@
 # Rastreo Patrimonial
 
-Aplicación local para revisar patrimonio, movimientos y documentos financieros.
+[![CI](https://github.com/lechuga410/P_T_M/actions/workflows/ci.yml/badge.svg)](https://github.com/lechuga410/P_T_M/actions/workflows/ci.yml)
+[![Deploy a Pages](https://github.com/lechuga410/P_T_M/actions/workflows/deploy-pages.yml/badge.svg)](https://github.com/lechuga410/P_T_M/actions/workflows/deploy-pages.yml)
+[![Vercel](https://img.shields.io/badge/Vercel-producci%C3%B3n-000000?logo=vercel&logoColor=white)](https://mipatrimonio.vercel.app)
+[![Supabase](https://img.shields.io/badge/Supabase-Postgres-3ecf8e?logo=supabase&logoColor=white)](https://supabase.com)
+[![React](https://img.shields.io/badge/React-19-61dafb?logo=react&logoColor=white)](https://react.dev)
+[![TypeScript](https://img.shields.io/badge/TypeScript-6-3178c6?logo=typescript&logoColor=white)](https://www.typescriptlang.org)
+[![Vite](https://img.shields.io/badge/Vite-8-646cff?logo=vite&logoColor=white)](https://vite.dev)
+[![Vitest](https://img.shields.io/badge/pruebas-vitest-6da13f?logo=vitest&logoColor=white)](https://vitest.dev)
+[![Licencia MIT](https://img.shields.io/badge/licencia-MIT-blue)](./LICENSE)
 
-## Ejecutar
+> **Mi tablero personal de patrimonio.** No es un producto ni una app para vender: es mi forma
+> de mirar el dinero con honestidad, poner metas por escrito y sostener el rumbo hacia la
+> **libertad financiera**. Lo construyo yo, con calma, y lo uso todos los días.
+
+---
+
+## ¿Por qué existe?
+
+Durante años operé intradía y viví pegado a las pantallas. Después de miles de horas desarrollé
+ojo para el flujo institucional… y también un desgaste que me obligó a cambiar de enfoque: pasé
+al **largo plazo**, donde la ventaja no está en reaccionar rápido sino en no romper el plan.
+
+Este proyecto nació de una pregunta simple:
+
+> *Si llevo años registrando lo que hago con mi dinero, ¿por qué sigo tomando decisiones a ojo?*
+
+La respuesta era que mis datos vivían en notas, capturas y hojas sueltas. Así que construí el
+lugar donde todo se junta: **cuánto tengo, de dónde viene, cuánto gano sola la plata, cuánto
+gasto, y cuánto me falta para el siguiente hito**.
+
+## ¿Qué hace hoy?
+
+- **Patrimonio en una sola cifra.** Cada cuenta suma, con su saldo y su rendimiento estimado al
+  segundo (tasa efectiva anual sobre días reales de calendario).
+- **Movimientos con doble vía.** Se registran a mano o **importando documentos** (capturas de la
+  app del banco, PDF, CSV, OFX, QFX, XLSX, TXT). Las imágenes se leen con **OCR dentro del
+  navegador**: el documento nunca sale de tu dispositivo.
+- **Movimientos internos que no inflan el patrimonio.** Un aporte desde una cuenta propia son
+  **dos patas ligadas** (sale de una, entra a la otra) que suman cero; borrar una borra la otra.
+- **Saldo confirmado y rendimiento declarado.** Cuando miras tu banco, guardas el saldo real y el
+  rendimiento acumulado que te muestra; desde ese corte, el cálculo **arranca de un hecho** y no
+  de una deducción.
+- **Ruta a la meta.** Una meta activa por vez, con la fecha en que se alcanza y el avión volando
+  la ruta (día y noche, pistas de aterrizaje incluidas).
+- **Combustible de misión.** El techo de gasto del mes es el 15 % del sueldo; lo demás es capital
+  que no se toca. Con los **pilares del consumo** se ve qué se está tragando ese combustible.
+- **Los oficios.** Los cuatro trabajos que he tenido (almacén textil, trading, programación, IA)
+  caminan animados en la barra: son mi historia, no decoración.
+- **Todo en 3440×1440**, que es la pantalla donde vivo.
+
+## Arquitectura (y por qué sin login)
+
+```
+   navegador                    servidor                        base de datos
+┌────────────────┐        ┌────────────────────┐        ┌──────────────────────┐
+│  app React     │  HTTP  │  api/state.js       │  SDK   │  Supabase (Postgres) │
+│  (Vite + TS)   │ ─────► │  puente serverless  │ ─────► │  6 tablas + RLS      │
+│  localStorage  │ ◄───── │  en Vercel          │ ◄───── │  (sin usuarios)      │
+└────────────────┘        └────────────────────┘        └──────────────────────┘
+      caché                 única pieza que              dueño fijo en cada fila
+    y respaldo              conoce la clave privada
+```
+
+- **Es de una sola persona**, así que no hay login: cada fila lleva un dueño fijo
+  (`APP_OWNER_ID`). La clave pública de Supabase **no tiene ningún privilegio** sobre las tablas
+  (`revoke all … from anon, authenticated`): sin la clave privada, nadie lee nada.
+- La **clave privada vive solo en el servidor** (variables de entorno de Vercel) y nunca viaja al
+  navegador.
+- El **`localStorage` es caché**: la verdad está en la base. Al abrir la app, la base reemplaza la
+  copia local (así ningún dispositivo puede "resucitar" datos viejos) y lo que exista solo abajo
+  se guarda aparte, sin subirse ni borrarse solo.
+- La app queda detrás de **Vercel Authentication**: solo mi cuenta la abre.
+
+## Decisiones de diseño que valen la pena
+
+- **Toda capacidad de registro vive en las dos vías**: el importador y el formulario manual. Si
+  algo se puede registrar, se puede registrar por las dos.
+- **Nada falla en silencio.** Un movimiento sin cuenta lo dice en la fila; un gasto no se guarda
+  hasta elegir de dónde salió. Preferimos bloquear a guardar algo que no cuadre.
+- **La plata no se crea ni se destruye:** las patas de un movimiento interno suman cero, y hay
+  pruebas que lo fijan.
+- **El capital y el rendimiento se muestran separados** para que la ganancia no se confunda con la
+  plata que pusiste.
+- **Los datos mal escritos no deben cambiar un signo:** las categorías se comparan normalizadas
+  (sin tildes, sin depender de la codificación), porque un acento roto llegó a inflar una cuenta.
+- **Honestidad en la interfaz:** todo lo que es una estimación se llama estimación, y el saldo
+  confirmado se muestra tal como lo registraste.
+
+## Empezar en local
 
 ```sh
 npm install
-npm run dev
+npm run dev        # http://localhost:5173
 ```
 
-Vite muestra la dirección local en la terminal. Para crear y revisar una compilación:
+Comandos:
 
-```sh
-npm run build
-npm run lint
-```
+| Comando | Qué hace |
+|---|---|
+| `npm run dev` | Servidor de desarrollo con recarga en vivo |
+| `npm run build` | Compilación de producción (`tsc -b` + Vite) |
+| `npm test` | Suite de pruebas (vitest) |
+| `npm run lint` | Linter (oxlint) |
+| `npm run preview` | Sirve la compilación para revisarla |
 
-## Importar movimientos
+Para que la app hable con la base en local hacen falta tres variables de entorno
+(`SUPABASE_URL`, `SUPABASE_SERVICE_KEY`, `APP_OWNER_ID`). Sin ellas la app funciona igual, pero
+solo con la copia local.
 
-En **Importar documentos** se pueden seleccionar o arrastrar archivos PNG, JPG, WEBP, BMP, TIFF, PDF, XLSX, CSV, OFX, QFX y TXT. La aplicación procesa los archivos en el navegador, permite corregir fecha, hora, descripción, monto, tipo y categoría antes de guardar, y marca posibles duplicados. La revisión no pide entidad, cuenta ni tasa: esos datos pertenecen al registro de la inversión.
+## Ramas y despliegue
 
-Cada ingreso se asocia a una actividad generadora, que puede corregirse en la revisión de importación o al registrarlo manualmente. Por ahora los ingresos importados y los nuevos ingresos se proponen como `Empleo`; el Dashboard agrupa las actividades y calcula su participación porcentual en los ingresos del periodo seleccionado (3, 6 o 12 meses) en un gráfico circular. Este gráfico es independiente de **Distribución / Así se reparte**, que muestra la participación de cada cuenta de inversión sobre el patrimonio total.
+| Rama | Para qué |
+|---|---|
+| `development` | Aquí se trabaja: cada push genera un **preview** de Vercel |
+| `main` | La rama principal. Lo que llega acá es **producción** |
 
-Al registrar una inversión se debe indicar su fecha y hora de apertura; estos datos se guardan con la cuenta y se muestran en el portafolio para dar contexto a los cálculos posteriores. Las inversiones nuevas comienzan con saldo cero y aumentan al importar movimientos y asignarlos a la inversión correspondiente. Cada tarjeta abre una ficha propia y conserva la cuenta seleccionada en la URL para permitir recargar la vista sin perder la cuenta seleccionada.
+Flujo: **idea → `development` → preview → revisión → `main` → producción.** Nada entra a `main`
+sin haberlo visto funcionando antes.
 
-El capital y los aportes vinculados pueden generar proyecciones de interés compuesto con la tasa anual efectiva (EA) registrada. En la ficha se puede guardar un saldo confirmado de Nu junto con la fecha y hora observadas; ese importe permanece exacto y es la base del saldo actual hasta que se registre una nueva confirmación o un aporte posterior. La gráfica de evolución muestra el saldo confirmado y los aportes registrados, manteniendo los meses sin movimientos; no extrapola rendimientos para alterar el saldo confirmado. Los periodos diario, semanal, mensual, trimestral, semestral y anual son proyecciones separadas desde el saldo actual, sin nuevos aportes. El campo de saldo acepta COP colombiano (`371.335,56`), decimal sin agrupadores (`371335,56`) o decimal con punto (`371335.56`); importes ambiguos o mal agrupados se rechazan en lugar de convertirse silenciosamente. Los valores proyectados usan la EA registrada y pueden diferir de Nu por horarios de abono, redondeos, variaciones de tasa e impuestos; no son telemetría ni saldo oficial en vivo. Los movimientos históricos se conservan; el timestamp verificado no los borra ni los reemplaza.
+Cada push pasa por el **CI** (lint + pruebas + build) y la app se publica en dos lugares:
+**Vercel** (con base de datos, es la de verdad) y **GitHub Pages** (una copia estática de
+muestra).
 
-En el detalle de una inversión, cada gráfica tiene su propio control de horizonte: 1, 3, 6 y 12 meses o fechas personalizadas. La visualización de saldo conserva la escala propia de su serie. La gráfica adicional de capital aportado frente al rendimiento estimado usa una escala monetaria COP común, para que la distancia entre ambas líneas muestre la diferencia de magnitud y no se normalicen como si fueran cantidades equivalentes. El capital se reconstruye desde los aportes vinculados; antes de un saldo confirmado, el rendimiento histórico es una estimación por EA, no un registro diario real de la entidad. En el corte confirmado, la serie de rendimiento representa la diferencia entre el saldo verificado y el capital registrado; puede incluir importes que no estén registrados como aportes y no debe interpretarse como rendimiento certificado por Nu. Los aportes posteriores se incorporan al capital. Los controles solo cambian el intervalo visualizado y no modifican los datos guardados.
+## Importar documentos
 
-La ficha también conserva una serie diaria de interés compuesto estimado por inversión: al abrir la app completa días cerrados que falten desde el saldo de apertura, el último saldo confirmado o registro diario; cada fecha ya guardada queda fija. Usa EA, saldo inicial y aportes vinculados como estimación matemática, no equivale a los abonos reales de Nu. El modo `1 día · últimos 30` muestra hasta 30 cierres diarios (si la inversión tiene ese historial), y también hay rangos de 7, 30, 90, 180 y 365 días o fechas personalizadas. Al pasar el cursor o enfocar una barra se muestran el interés estimado, el saldo al cierre y los aportes del día. La proyección de largo plazo calcula el saldo del activo a 2, 3, 4, 5, 10, 20 y 30 años, suponiendo que la tasa EA no cambia y que no hay aportes nuevos; al pasar el cursor o enfocar un hito se ve el saldo y el crecimiento respecto a hoy. El historial diario también se incluye en el JSON de exportación.
+En **Importar documentos** se pueden arrastrar PNG, JPG, WEBP, BMP, TIFF, PDF, XLSX, CSV, OFX, QFX
+y TXT. Todo se procesa **en el navegador**. Antes de guardar se revisa fila por fila: fecha, hora,
+descripción, monto, tipo, categoría y —cuando corresponde— de dónde salió o a dónde entró.
 
-El Dashboard conserva por separado una meta patrimonial activa y el historial de hitos alcanzados. Al superar el patrimonio una meta, se registra la fecha y hora local observada, se archiva el hito y queda disponible el registro de la siguiente meta. El historial se guarda en el navegador y también se incluye en la exportación JSON.
+Detalles que ya están resueltos:
 
-Las filas importadas se conservan como movimientos y los archivos originales no se guardan en la aplicación. Los archivos XLSX se limitan a 25 MB y a 50 MB de contenido XML expandido para proteger el navegador. Las imágenes y PDF escaneados se leen con OCR en el navegador; pueden requerir la descarga inicial del motor/modelo de idioma. Para capturas de movimientos Nu, el OCR intenta separar cada fila; si una compra incluye debajo un cobro 4x1000, lo presenta como un gasto de categoría `Impuesto`, con descripción `GMF / 4x1000`, asociado al pago de esa misma fila. Se mantienen los dos importes y la relación se conserva al guardar. El contenido financiero del documento no se envía a un servicio de análisis. El reconocimiento puede equivocarse: siempre hay que contrastar la revisión con el extracto original.
+- Las capturas de la app del banco se segmentan por fila; si una compra trae debajo el cobro
+  4x1000, se registra como gasto `Impuesto` (`GMF / 4x1000`) **ligado a esa misma compra**.
+- Los aportes a la Cajita se proponen con su cuenta de destino; un gasto **exige** elegir de dónde
+  salió (no hay valor por defecto) y el botón no guarda hasta que esté claro.
+- Los posibles duplicados se marcan y vienen desmarcados.
+- Un documento no sustituye el saldo de una cuenta: para eso está el **saldo confirmado**.
 
-Los ingresos y gastos no se asignan a inversiones. En una transferencia donde el texto identifica un aporte a una Cajita, la revisión puede proponer una inversión Nu/Cajita coincidente; confirma o cambia el destino. Solo los movimientos de tipo transferencia pueden aumentar el saldo vinculado. Al eliminar el movimiento importado, se revierte ese aporte. Asigna únicamente abonos que aún no estén incluidos en el saldo guardado para evitar duplicarlos. Para las demás transferencias, deja “No aplica”.
+## Límites honestos
 
-## Límites contables actuales
+- Los saldos y rendimientos son una **estimación matemática** con la tasa que registres: pueden
+  diferir del banco por horarios de abono, redondeos, cambios de tasa e impuestos.
+- No reconstruye todavía extractos bancarios completos (saldo inicial/final), deudas ni
+  transferencias de doble entrada.
+- El OCR se equivoca: siempre hay que contrastar la revisión con el documento original.
+- El `localStorage` **no es un respaldo**; por eso existe la exportación a JSON.
 
-La importación clasifica ingresos, gastos y transferencias entre cuentas propias. Las transferencias no cuentan como ingreso ni gasto en el flujo de caja. El GMF/4x1000 se registra como gasto de categoría `Impuesto` cuando aparece en el documento y se asocia al movimiento que lo generó; no se estima automáticamente porque depende, entre otros datos, de la cuenta exenta y del débito gravado.
+## Licencia
 
-La aplicación todavía no reconstruye saldos bancarios, deudas, transferencias de doble entrada ni el crecimiento de una inversión desde el momento exacto de cada abono. Un movimiento importado no sustituye por sí solo el saldo actual de una cuenta. Para calcularlo con rigor hacen falta extractos con saldo inicial/final y movimientos completos; la rentabilidad y sus reglas de liquidación también deben confirmarse con el estado de cuenta de la entidad.
+MIT. Si algo de aquí te sirve para ordenar tus propias metas, úsalo sin problema.
 
-Los registros se guardan en el almacenamiento local del navegador. Para ver los mismos datos, abre siempre la aplicación con el mismo origen (por ejemplo, `http://localhost:5173`); `localhost` y `127.0.0.1` mantienen almacenes separados. No existe una acción para borrar todos los datos desde la interfaz; las eliminaciones individuales requieren confirmación. El almacenamiento local no sustituye un respaldo: exporta periódicamente una copia JSON, ya que limpiar los datos del navegador o cambiar de dispositivo puede eliminar el acceso a los registros.
+---
 
-Los saldos y rendimientos se recalculan cada segundo con la hora actual: el último saldo confirmado y cada aporte posterior se capitalizan con la tasa EA desde su fecha y hora exactas (el saldo confirmado se muestra tal cual en su corte y crece desde ahí). Al reabrir la app tras días sin usarla, todo se calcula directamente desde esos instantes, por lo que se pone al día sin acumular errores. Es una estimación, no un dato oficial de Nu.
+<p align="center">
+  <em>Hecho con calma, en Colombia, mirando el largo plazo.</em><br>
+  <strong>El objetivo no es acertar una operación: es no volver a romper el plan.</strong>
+</p>
