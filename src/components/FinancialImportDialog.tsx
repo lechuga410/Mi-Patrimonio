@@ -124,7 +124,12 @@ const ReviewRow = memo(function ReviewRow({ transaction, index, related, investm
           </>
         )}
         {transaction.direction === 'expense' && (
-          <AccountSelect label="Pagado desde" value={transaction.investmentId} emptyLabel="No descontar de cuentas" accounts={investments} offerAvailable={!availableAccounts.length} onChange={(investmentId) => onChange(id, { investmentId })} />
+          <>
+            <AccountSelect label="Pagado desde" value={transaction.investmentId} emptyLabel="No descontar de cuentas" accounts={investments} offerAvailable={!availableAccounts.length} onChange={(investmentId) => onChange(id, { investmentId })} />
+            {!transaction.investmentId && (
+              <span className="review-hint review-hint-warning">Sin cuenta asignada, este gasto no cambia ningún saldo. Elige de dónde salió.</span>
+            )}
+          </>
         )}
         {related && <span className="review-hint">{isFee ? `Impuesto de ${related.title}` : `Incluye ${related.title}: ${formatCurrency(Number(related.amount))}`}</span>}
         <span className="review-source">{transaction.sourceFile}</span>
