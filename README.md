@@ -1,7 +1,7 @@
 # Rastreo Patrimonial
 
-[![CI](https://github.com/lechuga410/P_T_M/actions/workflows/ci.yml/badge.svg)](https://github.com/lechuga410/P_T_M/actions/workflows/ci.yml)
-[![Deploy a Pages](https://github.com/lechuga410/P_T_M/actions/workflows/deploy-pages.yml/badge.svg)](https://github.com/lechuga410/P_T_M/actions/workflows/deploy-pages.yml)
+[![CI](https://github.com/lechuga410/Mi-Patrimonio/actions/workflows/ci.yml/badge.svg)](https://github.com/lechuga410/Mi-Patrimonio/actions/workflows/ci.yml)
+[![Deploy a Pages](https://github.com/lechuga410/Mi-Patrimonio/actions/workflows/deploy-pages.yml/badge.svg)](https://github.com/lechuga410/Mi-Patrimonio/actions/workflows/deploy-pages.yml)
 [![Vercel](https://img.shields.io/badge/Vercel-producci%C3%B3n-000000?logo=vercel&logoColor=white)](https://mipatrimonio.vercel.app)
 [![Supabase](https://img.shields.io/badge/Supabase-Postgres-3ecf8e?logo=supabase&logoColor=white)](https://supabase.com)
 [![React](https://img.shields.io/badge/React-19-61dafb?logo=react&logoColor=white)](https://react.dev)
