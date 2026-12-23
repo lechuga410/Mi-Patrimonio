@@ -80,6 +80,27 @@ describe('patrimonio derivado con datos reales', () => {
     expect(calculateInvestmentPerformance(sola, [], ahora).currentValue).toBe(73073)
   })
 
+  it('el rendimiento acumulado arranca en el corte y SIGUE creciendo (no se congela)', () => {
+    const conCorte = {
+      ...nu,
+      value: 2242112.51,
+      verifiedBalance: 2242112.51,
+      verifiedAt: '2026-12-21T23:51:49.823Z',
+      verifiedPrincipal: 2236404.47,
+    }
+    const antes = calculateInvestmentPerformance(conCorte, movimientos, new Date('2026-12-22T00:00:00Z'))
+    const unaHora = calculateInvestmentPerformance(conCorte, movimientos, new Date('2026-12-22T01:00:00Z'))
+    // Arranca en lo declarado (5.708,04)...
+    expect(antes.earned).toBeGreaterThan(5700)
+    expect(antes.earned).toBeLessThan(5750)
+    // ...y una hora después ya avanzó (antes se quedaba congelado en 5.708).
+    expect(unaHora.earned).toBeGreaterThan(antes.earned + 15)
+    // La diferencia es el interés de una hora al 9,35% EA sobre el saldo confirmado.
+    const porHora = 2242112.51 * (Math.pow(1.0935, 1 / (365 * 24)) - 1)
+    expect(unaHora.earned - antes.earned).toBeGreaterThan(porHora * 0.9)
+    expect(unaHora.earned - antes.earned).toBeLessThan(porHora * 1.1)
+  })
+
   it('SUPUESTO documentado: el motor asume que el saldo guardado NO incluye los flujos registrados', () => {
     // Es el supuesto de diseño del motor de rendimiento (los lotes parten del saldo como capital
     // previo y le suman los movimientos). Cuando un movimiento se registra sin que el saldo lo

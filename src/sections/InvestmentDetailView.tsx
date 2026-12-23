@@ -9,8 +9,7 @@ import { InvestmentCapitalYieldChart } from '../components/InvestmentCapitalYiel
 import { DailyInterestChart } from '../components/DailyInterestChart'
 import { LongTermProjectionChart } from '../components/LongTermProjectionChart'
 import { HORIZON_OPTIONS, type ChartHorizon, type DailyInterestHorizon } from '../lib/chartRanges'
-import { formatCurrency, formatDate, formatLiveCurrency, formatLocalDate, formatPesos, formatPreciseCurrency, formatVerifiedAt } from '../lib/format'
-import { earnedForCut } from '../lib/verifiedCut'
+import { formatCurrency, formatDate, formatLiveCurrency, formatLocalDate, formatPreciseCurrency, formatVerifiedAt } from '../lib/format'
 import { signedFlowAmount } from '../lib/investmentFlows'
 import type { DailyInterestSnapshot } from '../lib/dailyInterestHistory'
 import type { InvestmentHistoryPoint, InvestmentPerformance } from '../lib/investmentPerformance'
@@ -161,9 +160,7 @@ export function InvestmentDetailView({
 
         <div className="account-balance-breakdown" aria-label="Capital, rendimiento y saldo al corte">
           <div><span>TU CAPITAL</span><strong>{formatPreciseCurrency(selectedPerformance?.principal ?? investmentContributions)}</strong><small>{selectedInvestmentRecord?.verifiedAt ? 'Lo que tú pusiste · el resto es el rendimiento' : 'Lo que has aportado, según tus movimientos'}</small></div>
-          <div><span>RENDIMIENTO ACUMULADO</span><strong>{formatPesos(selectedInvestmentRecord?.verifiedAt
-            ? earnedForCut(selectedInvestmentRecord.verifiedBalance ?? 0, selectedPerformance?.principal ?? 0)
-            : selectedPerformance?.earned ?? 0)}</strong><small>{selectedInvestmentRecord?.verifiedAt ? 'Tal como lo muestra tu Cajita en el corte' : 'Saldo actual menos aportes · crece con el tiempo'}</small></div>
+          <div><span>RENDIMIENTO ACUMULADO</span><strong>{formatPreciseCurrency(selectedPerformance?.earned ?? 0)}</strong><small>{selectedInvestmentRecord?.verifiedAt ? 'Tu corte confirmado + lo que ha rendido desde entonces' : 'Saldo actual menos aportes · crece con el tiempo'}</small></div>
           <div><span>SALDO ACTUAL</span><strong>{formatLiveCurrency(selectedPerformance?.currentValue ?? selectedInvestment.value)}</strong></div>
         </div>
 
