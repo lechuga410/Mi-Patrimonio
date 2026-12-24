@@ -43,3 +43,35 @@ export function withYieldChange(investment: Investment, rate: number, changedAt:
     : [{ from: 0, rate: investment.annualYield }]
   return { ...investment, annualYield: rate, yieldHistory: [...history, { from: changedAt, rate }] }
 }
+
+/** Tope de la tasa que se puede escribir (EA). */
+export const RATE_MAX = 100
+/** Máximo de dígitos del campo de centavos: "10000" = 100.00. */
+export const RATE_MAX_DIGITS = String(RATE_MAX * 100).length
+
+/**
+ * Tasa a partir de los dígitos del campo de centavos: el punto va antes de los dos últimos.
+ * "940" → 9.4 · "1300" → 13 · "10000" → 100 · por encima del tope o sin dígitos → undefined.
+ */
+export function rateFromDigits(digits: string): number | undefined {
+  if (!/^\d+$/.test(digits)) return undefined
+  const value = Number(digits) / 100
+  return value > RATE_MAX ? undefined : value
+}
+
+/** "940" → "9.40" (lo que ve el usuario mientras escribe). */
+export function formatRateDigits(digits: string): string {
+  if (!digits) return ''
+  const padded = digits.padStart(3, '0')
+  return `${Number(padded.slice(0, -2))}.${padded.slice(-2)}`
+}
+
+/** 9.4 → "940" (los dígitos que alimentan el campo). */
+export function rateToDigits(value: number): string {
+  return String(Math.round(value * 100))
+}
+
+/** 9.4 → "9.40" (para mostrar la tasa guardada, sin perder el cero final). */
+export function formatRate(value: number): string {
+  return value.toFixed(2)
+}
