@@ -30,3 +30,6 @@ dist-ssr
 .env.local
 .env
 .env*.local
+.trading.env
+.trading-state.json
+supabase/.trading-config-pendiente.sql
