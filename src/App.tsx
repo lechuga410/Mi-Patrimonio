@@ -9,6 +9,7 @@ import { InvestmentsShowcase } from './components/InvestmentsShowcase'
 import { Sidebar } from './sections/Sidebar'
 import { DashboardView } from './sections/DashboardView'
 import { AchievementsView } from './sections/AchievementsView'
+import { TradingView } from './sections/TradingView'
 import { InvestmentDetailView } from './sections/InvestmentDetailView'
 import { NewInvestmentView } from './sections/NewInvestmentView'
 import { MovementsView } from './sections/MovementsView'
@@ -554,6 +555,68 @@ function App() {
     setMovementForm({ title: '', amount: '', category: '', incomeActivity: 'Empleo', direction: 'income', investmentId: '', destinationInvestmentId: '', sourceInvestmentId: '', date: formatLocalDate(new Date()), time: '' })
     setFormMessage(isWithdrawal ? 'Retiro registrado y saldos actualizados.' : 'Movimiento registrado.')
   }
+  // Fondo para el trading: es una cuenta más del patrimonio, así que el aporte usa exactamente
+  // el mismo par de movimientos que un "Aporte a inversión" (sale de una cuenta, entra al fondo).
+  const crearFondoTrading = () => {
+    if (investments.some((inversion) => inversion.type === 'Trading')) {
+      setFormMessage('Ya tienes un fondo para el trading.')
+      return
+    }
+    const fondo: Investment = {
+      id: globalThis.crypto?.randomUUID?.() ?? `fondo-trading-${Date.now()}`,
+      name: 'Fondo para el trading',
+      institution: 'MetaTrader 5',
+      type: 'Trading',
+      value: 0,
+      growth: 0,
+      monthlyIncome: 0,
+      annualYield: 0,
+      status: 'real',
+      accent: '#c9a227',
+      date: formatLocalDate(new Date()),
+    }
+    if (persistInvestments([...investments, fondo])) {
+      setFormMessage('Fondo para el trading creado. Pásale plata desde tu saldo cuando quieras.')
+    }
+  }
+
+  const aportarFondoTrading = (monto: number, origen: string) => {
+    const fondo = investments.find((inversion) => inversion.type === 'Trading')
+    if (!fondo) {
+      setFormMessage('Primero crea el fondo para el trading.')
+      return
+    }
+    if (!Number.isFinite(monto) || monto <= 0) {
+      setFormMessage('El aporte al fondo tiene que ser mayor que cero.')
+      return
+    }
+    const fuente = investments.find((inversion) => inversion.id === origen)
+    if (fuente && monto > fuente.value + 0.005) {
+      setFormMessage(`El aporte supera el saldo de ${fuente.name} (${formatPreciseCurrency(fuente.value)}).`)
+      return
+    }
+    const movimiento = createMovement({
+      title: 'Aporte al fondo de trading',
+      amount: monto,
+      direction: 'transfer',
+      category: 'Aporte a inversión',
+      date: formatLocalDate(new Date()),
+      investmentId: fondo.id,
+    })
+    const resuelto = resolveAvailableAccount(investments, withDepositSource(movimiento, origen || undefined))
+    const deltas = new Map<string, number>()
+    for (const item of resuelto.movements) {
+      if (item.investmentId && affectsInvestment(item)) {
+        deltas.set(item.investmentId, (deltas.get(item.investmentId) ?? 0) + signedFlowAmount(item))
+      }
+    }
+    if (deltas.size && !persistInvestments(applyValueDeltas(resuelto.investments, deltas))) return
+    if (!persistMovements([...resuelto.movements, ...movements])) return
+    setFormMessage(
+      `Aporte de ${formatPreciseCurrency(monto)} al fondo de trading. Se descontó de ${fuente?.name ?? 'tu saldo principal'}.`,
+    )
+  }
+
   const exportData = () => {
     const blob = new Blob(
       [JSON.stringify({ exportedAt: new Date().toISOString(), investments, movements, patrimonialGoals, dailyInterestHistory: dailyInterestWithAppendedSnapshots }, null, 2)],
@@ -691,6 +754,15 @@ function App() {
             onCreate={() => navigateTo('new-investment')}
           />
         </section>}
+
+        {activeSection === 'trading' && (
+          <TradingView
+            investments={currentInvestments}
+            fondo={currentInvestments.find((inversion) => inversion.type === 'Trading')}
+            onCrearFondo={crearFondoTrading}
+            onAportarFondo={aportarFondoTrading}
+          />
+        )}
 
         {activeSection === 'achievements' && (
           <AchievementsView

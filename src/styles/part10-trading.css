@@ -1,0 +1,274 @@
+/* ── Trading: telemetría de MetaTrader 5 ──────────────────────────────────────────────── */
+
+.trading-view {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 26px 32px 60px;
+}
+
+.trading-head h2 {
+  margin: 4px 0 6px;
+  font-size: 1.5rem;
+  letter-spacing: -0.02em;
+}
+
+.trading-lead {
+  max-width: 76ch;
+  color: var(--muted);
+  font-size: 0.92rem;
+  line-height: 1.55;
+}
+
+.trading-empty {
+  padding: 18px;
+  border: 1px dashed var(--line);
+  border-radius: 14px;
+  color: var(--muted);
+  font-size: 0.88rem;
+}
+
+.trading-empty code {
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: #eef3ef;
+  font-size: 0.82rem;
+}
+
+.trading-cards {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.trading-card {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 16px 20px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+}
+
+.trading-card-label {
+  color: var(--muted);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.trading-card-value {
+  color: var(--ink);
+  font-size: 1.45rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.trading-card-note {
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+
+.trading-card.is-result.is-win .trading-card-value {
+  color: #157f67;
+}
+
+.trading-card.is-result.is-loss .trading-card-value {
+  color: #b4453b;
+}
+
+.trading-badge {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+}
+
+.trading-badge.is-demo {
+  background: #eef3ff;
+  color: #2f5fa8;
+}
+
+.trading-badge.is-real {
+  background: #fdecea;
+  color: #b4453b;
+}
+
+.trading-block {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 22px 24px 24px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+}
+
+.trading-block-head h3 {
+  font-size: 1.06rem;
+}
+
+.trading-block-head p {
+  margin-top: 3px;
+  color: var(--muted);
+  font-size: 0.84rem;
+}
+
+/* Fondo para el trading */
+.trading-fondo {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  padding: 16px 18px;
+  border-radius: 16px;
+  background: linear-gradient(150deg, #fbf7ea, #f4efe0);
+  border: 1px solid #e8e0cb;
+}
+
+.trading-fondo-valor {
+  display: block;
+  margin-top: 2px;
+  font-size: 1.3rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+}
+
+.trading-fondo-valor.is-win {
+  color: #157f67;
+}
+
+.trading-fondo-valor.is-loss {
+  color: #b4453b;
+}
+
+.trading-aporte {
+  display: grid;
+  grid-template-columns: 180px minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: end;
+}
+
+.trading-aporte label {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+.trading-aporte input,
+.trading-aporte select {
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: #fbfcfa;
+  color: var(--ink);
+  font-size: 0.9rem;
+}
+
+.trading-aporte input:focus,
+.trading-aporte select:focus {
+  outline: 2px solid #a9c8bd;
+  outline-offset: 1px;
+}
+
+.trading-hint {
+  color: #a2703f;
+  font-size: 0.78rem;
+}
+
+/* Tablas */
+.trading-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.86rem;
+}
+
+.trading-table th {
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-align: left;
+  text-transform: uppercase;
+}
+
+.trading-table td {
+  padding: 10px;
+  border-bottom: 1px solid #f1f5f2;
+  color: var(--ink);
+  white-space: nowrap;
+}
+
+.trading-table tr:last-child td {
+  border-bottom: none;
+}
+
+.trading-side {
+  display: inline-block;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.trading-side.is-buy {
+  background: #eaf7f1;
+  color: #157f67;
+}
+
+.trading-side.is-sell {
+  background: #fdeeea;
+  color: #b4453b;
+}
+
+.trading-result {
+  display: inline-block;
+  min-width: 84px;
+  padding: 3px 10px;
+  border-radius: 9px;
+  font-weight: 700;
+  text-align: right;
+}
+
+.trading-result.is-ganada {
+  background: #eaf7f1;
+  color: #12604f;
+}
+
+.trading-result.is-perdida {
+  background: #fdecea;
+  color: #a83a31;
+}
+
+.trading-result.is-sin-cambios {
+  background: #f1f3f1;
+  color: var(--muted);
+}
+
+.is-win {
+  color: #157f67;
+}
+
+.is-loss {
+  color: #b4453b;
+}
+
+@media (max-width: 1100px) {
+  .trading-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .trading-aporte {
+    grid-template-columns: 1fr;
+  }
+  .trading-fondo {
+    grid-template-columns: 1fr;
+  }
+}

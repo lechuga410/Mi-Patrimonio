@@ -1,6 +1,6 @@
 // Ruteo por hash (extraído de src/App.tsx sin cambios de comportamiento).
 
-export type SectionId = 'dashboard' | 'investments' | 'achievements' | 'new-investment' | 'investment-detail' | 'movements' | 'projections'
+export type SectionId = 'dashboard' | 'investments' | 'trading' | 'achievements' | 'new-investment' | 'investment-detail' | 'movements' | 'projections'
 
 export interface AppRoute {
   section: SectionId
@@ -18,6 +18,6 @@ export function readRoute(): AppRoute {
     }
   }
 
-  const validSections: SectionId[] = ['dashboard', 'investments', 'achievements', 'new-investment', 'movements', 'projections']
+  const validSections: SectionId[] = ['dashboard', 'investments', 'trading', 'achievements', 'new-investment', 'movements', 'projections']
   return validSections.includes(hash as SectionId) ? { section: hash as SectionId } : { section: 'dashboard' }
 }
