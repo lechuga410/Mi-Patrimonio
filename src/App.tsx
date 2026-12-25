@@ -8,6 +8,7 @@ import { capImportedWithdrawals, type ImportedTransaction } from './lib/financia
 import { InvestmentsShowcase } from './components/InvestmentsShowcase'
 import { Sidebar } from './sections/Sidebar'
 import { DashboardView } from './sections/DashboardView'
+import { AchievementsView } from './sections/AchievementsView'
 import { InvestmentDetailView } from './sections/InvestmentDetailView'
 import { NewInvestmentView } from './sections/NewInvestmentView'
 import { MovementsView } from './sections/MovementsView'
@@ -690,6 +691,16 @@ function App() {
             onCreate={() => navigateTo('new-investment')}
           />
         </section>}
+
+        {activeSection === 'achievements' && (
+          <AchievementsView
+            investments={currentInvestments}
+            movements={movements}
+            dailyInterest={dailyInterestHistory}
+            totalPatrimonio={summary.totalPatrimonio}
+            now={now}
+          />
+        )}
 
         {activeSection === 'investment-detail' && selectedInvestment && (
           <InvestmentDetailView
